@@ -1,9 +1,7 @@
 import { genkit } from "genkit";
 import { googleAI } from "@genkit-ai/google-genai";
 
-const ai = genkit({
-  plugins: [googleAI()],
-});
+let ai: ReturnType<typeof genkit> | undefined;
 
 /**
  * Generates AI text completions securely using Gemini.
@@ -11,6 +9,9 @@ const ai = genkit({
  */
 export async function generateAIContent(prompt: string): Promise<string> {
   try {
+    ai ??= genkit({
+      plugins: [googleAI()],
+    });
     const { text } = await ai.generate({
       model: "googleai/gemini-2.5-flash",
       prompt,

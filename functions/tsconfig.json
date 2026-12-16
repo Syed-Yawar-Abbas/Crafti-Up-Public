@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "target": "ES2022",
+    "rootDir": "..",
+    "outDir": "lib",
+    "paths": {
+      "genkit": [
+        "./node_modules/genkit"
+      ],
+      "@genkit-ai/google-genai": [
+        "./node_modules/@genkit-ai/google-genai"
+      ]
+    },
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "src/**/*.ts",
+    "../src/**/*.ts"
+  ]
+}

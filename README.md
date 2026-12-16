@@ -4,52 +4,48 @@ A Google Colab notebook for working with and publishing this project to GitHub.
 
 ## Gemini with Firebase Genkit
 
-This repository does not yet have a Node.js `package.json`. Initialize the
-project once, then install the Genkit packages:
+The server-side Gemini service is in `src/genkit-service.ts`; the test page and
+authenticated HTTPS function are in `public/` and `functions/`. Install the
+function dependencies with:
 
 ```sh
-npm init -y
-npm install genkit @genkit-ai/google-genai
+npm install --prefix functions
 ```
 
-The Gemini service is in `src/genkit-service.ts`. Create a local `.env` from
-the example and replace the placeholder with your Gemini API key:
+The function reads `GEMINI_API_KEY` from Firebase Secret Manager. To test with
+the Firebase emulators, create a root `.secret.local` file containing
+`GEMINI_API_KEY=your_api_key_here`; this file is ignored by Git. For other local
+Node processes, `.env.example` shows the variable name. Node.js does not load
+`.env` files automatically; with Node.js 20.6 or later use
+`node --env-file=.env ...`, or use your existing environment loader.
 
-```sh
-cp .env.example .env
-```
+The web page uses Firebase Anonymous Authentication. Enable the Anonymous
+provider in Firebase Authentication before testing. The function verifies the
+Firebase ID token, caps prompt size, and limits scaling to two instances. Keep
+the Gemini key server-side; add App Check and usage monitoring before wider
+public use.
 
-Node.js does not load `.env` files automatically. With Node.js 20.6 or later,
-start your compiled server with `node --env-file=.env ...`. Alternatively, load
-the file using your existing environment loader. Never commit `.env` or expose
-`GEMINI_API_KEY` in browser/client code; `.gitignore` excludes local env files.
-
-Import and call the service from a server-side route, adapting the relative
-path to your project:
+Other server-side routes and background jobs can import and call the service:
 
 ```ts
 import { generateAIContent } from "../src/genkit-service.js";
-
-app.post("/api/generate", async (req, res, next) => {
-  const prompt = req.body?.prompt;
-  if (typeof prompt !== "string" || !prompt.trim()) {
-    return res.status(400).json({ error: "A non-empty prompt is required." });
-  }
-
-  try {
-    const text = await generateAIContent(prompt);
-    return res.json({ text });
-  } catch (error) {
-    return next(error);
-  }
-});
+const text = await generateAIContent(prompt);
 ```
 
-Background jobs and cloud functions can call `generateAIContent(prompt)` in
-the same way. Configure `GEMINI_API_KEY` as a server-side secret in the hosting
-platform (for Firebase Functions, use Secret Manager) and make it available to
-the function at runtime. Validate/authenticate requests and apply rate limits
-in public endpoints.
+To publish the test app, install the Firebase CLI if needed, authenticate, add
+the Gemini key to Secret Manager, and deploy:
+
+```sh
+npm install -g firebase-tools
+firebase login
+firebase functions:secrets:set GEMINI_API_KEY
+firebase deploy --only functions,hosting
+```
+
+The site is configured for `https://crafti-up.web.app`. Do not commit Gemini
+keys or expose them in browser code. Review `npm audit --prefix functions`
+before deployment; the current Genkit dependency tree still reports high
+severity advisories without a nonbreaking fix.
 
 ## Firebase web app
 
