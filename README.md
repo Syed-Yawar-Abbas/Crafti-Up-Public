@@ -16,7 +16,12 @@ uvicorn app_and_demo:app --host 0.0.0.0 --port 8000
 ```
 
 The read-only API endpoints are `/api/overview`, `/api/ledger`, and
-`/api/boardroom`. Set `CRAFTI_DB_PATH` to choose a writable database location.
+`/api/boardroom`; `/` serves the live dashboard, and `/api/dashboard` supplies
+its combined data snapshot. The dashboard visualizes the registered departments,
+recorded workflows, demo ledger, and a browser-based voice routing preview. The
+voice visualization does not execute agent commands.
+
+Set `CRAFTI_DB_PATH` to choose a writable database location.
 The app runs in DRY_RUN mode by default; do not expose it publicly without
 adding authentication and reviewing the trading-related code.
 

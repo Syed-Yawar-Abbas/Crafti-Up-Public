@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a2b">
+  <title>Crafti-Up · Command Center</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #17243b;
+      background: #f3f6fa;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --navy: #101a2b;
+      --muted: #78859a;
+      --line: #e7ecf2;
+      --green: #0c9b72;
+      --blue: #4775e8;
+      --card-shadow: 0 8px 26px rgb(22 43 77 / 5%);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+    .sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 25px 17px; color: #c8d1df; background: var(--navy); }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 2px 10px 31px; color: #fff; font-size: 17px; font-weight: 750; letter-spacing: -.03em; }
+    .brand-mark { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 11px; color: #fff; background: linear-gradient(140deg, #39b6a0, #4775e8); font-size: 17px; }
+    .nav-label { padding: 10px 12px; color: #6f7e94; font-size: 10px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+    .nav-item { display: flex; align-items: center; gap: 12px; margin: 3px 0; padding: 11px 12px; border-radius: 9px; color: #aab6c8; font-size: 13px; }
+    .nav-item.active { color: #fff; background: #202e44; }
+    .nav-icon { width: 19px; text-align: center; color: #8ca3c4; font-size: 15px; }
+    .side-spacer { flex: 1; }
+    .runtime-card { margin: 12px 3px 0; padding: 15px; border: 1px solid #26364f; border-radius: 12px; background: #162338; }
+    .runtime-title { color: white; font-size: 12px; font-weight: 700; }
+    .runtime-copy { margin-top: 6px; color: #8797ad; font-size: 11px; line-height: 1.55; }
+    .runtime-status { display: flex; align-items: center; gap: 7px; margin-top: 13px; color: #75d7b6; font-size: 10px; font-weight: 700; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+    main { min-width: 0; padding: 27px clamp(18px, 3vw, 42px) 36px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 25px; border-bottom: 1px solid var(--line); }
+    .crumb { color: var(--muted); font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .mode-pill, .sync-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid #dfe7ef; border-radius: 20px; background: #fff; color: #526179; font-size: 10px; font-weight: 750; white-space: nowrap; }
+    .mode-pill { color: #a36a13; border-color: #f4e3bf; background: #fffaf0; }
+    .sync-pill .dot { color: var(--green); }
+    .icon-button { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid #e3e9f0; border-radius: 9px; background: #fff; color: #68768b; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 27px 0 19px; }
+    .eyebrow { color: #8290a4; font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin: 6px 0 4px; color: #18263d; font-size: clamp(24px, 3vw, 31px); letter-spacing: -.045em; }
+    .subtitle { color: var(--muted); font-size: 12px; }
+    .refresh-button { padding: 9px 13px; border: 1px solid #dfe7ef; border-radius: 9px; background: #fff; color: #43536c; font-size: 11px; font-weight: 700; }
+    .refresh-button:hover { border-color: #aabbe0; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .stat-card, .panel { border: 1px solid #e8edf3; border-radius: 13px; background: #fff; box-shadow: var(--card-shadow); }
+    .stat-card { min-height: 110px; padding: 16px 17px; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; color: #748198; font-size: 11px; }
+    .stat-icon { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; color: #4775e8; background: #edf2ff; }
+    .stat-value { margin-top: 11px; color: #18263d; font-size: 23px; font-weight: 760; letter-spacing: -.04em; }
+    .stat-note { margin-top: 4px; color: #98a3b2; font-size: 10px; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, .82fr); gap: 16px; margin-top: 17px; }
+    .panel { min-width: 0; overflow: hidden; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid #edf0f4; }
+    .panel-title { color: #25334a; font-size: 13px; font-weight: 750; }
+    .panel-caption { margin-top: 4px; color: #8b97a8; font-size: 10px; }
+    .subtle-tag { padding: 5px 8px; border-radius: 6px; color: #5d6e87; background: #f1f4f8; font-size: 9px; font-weight: 750; white-space: nowrap; }
+    .network { position: relative; min-height: 468px; padding: 16px; overflow: hidden; background-image: radial-gradient(#dce4ef 0.7px, transparent 0.7px); background-size: 17px 17px; }
+    .network-body { position: relative; z-index: 1; min-height: 430px; display: grid; grid-template-columns: minmax(135px, .7fr) minmax(0, 2fr); gap: 20px; align-items: center; }
+    #wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+    .wire { fill: none; stroke: #cbd6e5; stroke-width: 1.25; opacity: .8; }
+    .flow-wire { fill: none; stroke: #5b86ee; stroke-width: 2; stroke-dasharray: 6 6; filter: drop-shadow(0 0 3px #8cabff); }
+    .packet { fill: #4775e8; filter: drop-shadow(0 0 5px #4775e8); }
+    .voice-node { position: relative; z-index: 2; justify-self: center; width: 122px; text-align: center; }
+    .voice-orb { position: relative; width: 78px; height: 78px; display: grid; place-items: center; margin: 0 auto 11px; border: 1px solid #b8c9fa; border-radius: 50%; color: #466fda; background: radial-gradient(circle at 35% 30%, #fff, #edf2ff 70%); box-shadow: 0 0 0 8px #edf2ff, 0 8px 24px #466fda22; font-size: 25px; transition: .25s ease; }
+    .voice-orb::before, .voice-orb::after { position: absolute; inset: -9px; border: 1px solid #9db5f455; border-radius: 50%; content: ""; animation: orbit-pulse 3s ease-out infinite; }
+    .voice-orb::after { animation-delay: 1.5s; }
+    .voice-node.listening .voice-orb { color: #fff; border-color: #4270e4; background: #4775e8; box-shadow: 0 0 0 8px #e8eeff, 0 0 32px #4775e888; }
+    .voice-name { color: #27364e; font-size: 11px; font-weight: 750; }
+    .voice-role { margin-top: 4px; color: #8b98aa; font-size: 9px; }
+    .voice-button { margin-top: 11px; padding: 6px 9px; border: 1px solid #dfe7f3; border-radius: 7px; color: #526584; background: #fff; font-size: 9px; font-weight: 700; }
+    .department-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .department-card { position: relative; z-index: 2; min-width: 0; padding: 11px; border: 1px solid #e4eaf2; border-radius: 11px; background: rgb(255 255 255 / 95%); transition: border-color .25s, box-shadow .25s, transform .25s; }
+    .department-card.active { z-index: 3; transform: translateY(-2px); border-color: #89a8f4; box-shadow: 0 0 0 3px #e9efff, 0 9px 24px #436ee522; }
+    .department-head { display: flex; align-items: center; gap: 8px; }
+    .department-icon { width: 27px; height: 27px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 8px; color: #506aab; background: #f0f4fc; font-size: 13px; }
+    .department-card.active .department-icon { color: white; background: #547be2; box-shadow: 0 0 13px #547be288; }
+    .department-name { overflow: hidden; color: #35445c; font-size: 10px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+    .department-count { margin-left: auto; color: #8d99a9; font-size: 9px; white-space: nowrap; }
+    .agent-list { display: grid; gap: 5px; margin-top: 9px; }
+    .agent-chip { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 6px; border: 1px solid #f0f2f6; border-radius: 7px; color: #64728a; background: #fbfcfe; font-size: 9px; }
+    .agent-chip.active { border-color: #d3def8; color: #405c9d; background: #f2f6ff; }
+    .agent-avatar { width: 17px; height: 17px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 50%; color: #5c6e8e; background: #e9eef6; font-size: 8px; font-weight: 750; }
+    .agent-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .agent-state { width: 6px; height: 6px; flex: 0 0 auto; margin-left: auto; border-radius: 50%; background: #31b58b; box-shadow: 0 0 6px #31b58b88; }
+    .agent-state.shadow { background: #e3a739; box-shadow: 0 0 6px #e3a73977; }
+    .empty-team { padding: 7px 4px 2px; color: #a5afbd; font-size: 9px; }
+    .voice-panel { display: flex; flex-direction: column; }
+    .voice-body { display: flex; flex: 1; flex-direction: column; padding: 18px; }
+    .assistant-status { display: flex; align-items: center; gap: 8px; color: #697991; font-size: 10px; }
+    .assistant-status .dot { color: #37ad84; }
+    .voice-quote { min-height: 83px; margin: 18px 0 13px; padding: 14px; border: 1px solid #e9edf4; border-radius: 10px; color: #5e6d82; background: #f9fbfd; font-size: 11px; line-height: 1.65; }
+    .transcript-label { margin-bottom: 7px; color: #66758b; font-size: 10px; font-weight: 700; }
+    .transcript-input { width: 100%; min-height: 76px; resize: vertical; padding: 10px; border: 1px solid #e1e7ef; border-radius: 9px; outline: none; color: #26364e; background: white; font-size: 11px; }
+    .transcript-input:focus { border-color: #93acf0; box-shadow: 0 0 0 3px #edf2ff; }
+    .voice-actions { display: flex; gap: 8px; margin-top: 9px; }
+    .primary-button, .secondary-button { padding: 9px 11px; border: 0; border-radius: 8px; font-size: 10px; font-weight: 750; }
+    .primary-button { color: #fff; background: #4775e8; }
+    .primary-button:hover { background: #3866d3; }
+    .secondary-button { border: 1px solid #e1e7ef; color: #65748b; background: #fff; }
+    .voice-footnote { margin-top: auto; padding-top: 18px; color: #9aa5b4; font-size: 9px; line-height: 1.55; }
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, .9fr); gap: 16px; margin-top: 16px; }
+    .meeting-card { padding: 15px 18px; }
+    .meeting-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .meeting-symbol { color: #25344b; font-size: 12px; font-weight: 750; }
+    .directive { padding: 5px 8px; border-radius: 6px; color: #137b60; background: #e8f7f1; font-size: 9px; font-weight: 800; }
+    .meeting-meta { margin-top: 7px; color: #8a97a8; font-size: 10px; }
+    .confidence-track { height: 5px; margin-top: 13px; overflow: hidden; border-radius: 5px; background: #edf1f6; }
+    .confidence-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #78c8aa, #4a80e5); }
+    .ledger-list { padding: 2px 17px 7px; }
+    .ledger-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 11px 0; border-bottom: 1px solid #f0f2f6; }
+    .ledger-row:last-child { border-bottom: 0; }
+    .ledger-main { color: #405069; font-size: 10px; font-weight: 700; }
+    .ledger-sub { margin-top: 4px; color: #98a3b1; font-size: 9px; }
+    .ledger-amount { align-self: center; color: #263650; font-size: 10px; font-weight: 750; }
+    .empty-state { padding: 22px 4px; color: #95a0af; font-size: 10px; text-align: center; }
+    .footer-note { padding: 19px 2px 0; color: #9aa5b4; font-size: 9px; line-height: 1.5; text-align: center; }
+    .error-banner { display: none; margin: 12px 0; padding: 11px 13px; border: 1px solid #f0caca; border-radius: 9px; color: #963f3f; background: #fff3f3; font-size: 11px; }
+    .error-banner.visible { display: block; }
+    @keyframes orbit-pulse { 0% { transform: scale(.86); opacity: .58; } 100% { transform: scale(1.34); opacity: 0; } }
+    @media (max-width: 1120px) {
+      .app { grid-template-columns: 210px minmax(0, 1fr); }
+      .content-grid { grid-template-columns: 1fr; }
+      .voice-panel { min-height: 270px; }
+      .voice-body { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
+      .assistant-status, .voice-quote, .voice-footnote { grid-column: 1 / -1; }
+      .voice-footnote { padding-top: 8px; }
+    }
+    @media (max-width: 760px) {
+      .app { display: block; }
+      .sidebar { position: static; height: auto; padding: 12px 15px; }
+      .brand { padding: 2px 6px; }
+      .sidebar .nav-label, .sidebar .nav-item, .runtime-card { display: none; }
+      main { padding: 17px 14px 28px; }
+      .topbar { padding-bottom: 15px; }
+      .crumb { display: none; }
+      .page-heading { align-items: flex-start; padding-top: 20px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .stat-card { min-height: 98px; padding: 12px; }
+      .stat-value { font-size: 20px; }
+      .content-grid, .lower-grid { grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
+      .network { min-height: 650px; padding: 12px; }
+      .network-body { grid-template-columns: 1fr; gap: 15px; align-content: start; }
+      .voice-node { margin: 14px auto 10px; }
+      .department-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .voice-body { display: flex; }
+      .voice-footnote { margin-top: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">C</div><span>Crafti-Up</span></div>
+      <div class="nav-label">Command center</div>
+      <div class="nav-item active"><span class="nav-icon">▦</span>Executive overview</div>
+      <div class="nav-item"><span class="nav-icon">◉</span>Agent network</div>
+      <div class="nav-item"><span class="nav-icon">▤</span>Ledger activity</div>
+      <div class="nav-item"><span class="nav-icon">⌁</span>Boardroom</div>
+      <div class="side-spacer"></div>
+      <div class="runtime-card">
+        <div class="runtime-title">Colab runtime</div>
+        <div class="runtime-copy">Temporary session. The network view reflects registered demo bots and recorded activity.</div>
+        <div class="runtime-status"><span class="dot"></span><span id="runtime-label">Checking connection</span></div>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div class="crumb">Crafti-Up <span aria-hidden="true">/</span> Executive overview</div>
+        <div class="top-actions">
+          <span class="mode-pill"><span>●</span> DRY-RUN · No live orders</span>
+          <span class="sync-pill"><span class="dot"></span><span id="sync-label">Connecting</span></span>
+          <button class="icon-button" id="refresh-icon" aria-label="Refresh dashboard" title="Refresh">↻</button>
+        </div>
+      </header>
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">Firm operations</div>
+          <h1>Executive overview</h1>
+          <div class="subtitle">Your command center for treasury, decisions, and the bot organization.</div>
+        </div>
+        <button class="refresh-button" id="refresh-button">↻ &nbsp;Refresh data</button>
+      </div>
+      <div class="error-banner" id="error-banner" role="status"></div>
+      <section class="stats" aria-label="Account overview">
+        <article class="stat-card">
+          <div class="stat-top"><span>Unallocated cash</span><span class="stat-icon">$</span></div>
+          <div class="stat-value" id="cash-value">—</div>
+          <div class="stat-note" id="account-name">Connecting account…</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span>Allocated capital</span><span class="stat-icon">◈</span></div>
+          <div class="stat-value" id="allocated-value">—</div>
+          <div class="stat-note">Demo ledger balance</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span>Registered agents</span><span class="stat-icon">♙</span></div>
+          <div class="stat-value" id="bot-value">—</div>
+          <div class="stat-note" id="department-count">Across 8 departments</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span>Boardroom decisions</span><span class="stat-icon">⌁</span></div>
+          <div class="stat-value" id="meeting-value">—</div>
+          <div class="stat-note" id="ledger-count">Recorded workflow activity</div>
+        </article>
+      </section>
+      <section class="content-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <div><div class="panel-title">Connected agent network</div><div class="panel-caption">Voice command hub · departments · registered bot employees</div></div>
+            <span class="subtle-tag">WORKFLOW MAP</span>
+          </div>
+          <div class="network" id="network">
+            <svg id="wires" aria-hidden="true"></svg>
+            <div class="network-body">
+              <div class="voice-node" id="voice-node">
+                <div class="voice-orb" aria-hidden="true">◖</div>
+                <div class="voice-name">Chairman Voice</div>
+                <div class="voice-role">Command assistant</div>
+                <button class="voice-button" id="mic-button">◎ &nbsp;Talk to assistant</button>
+              </div>
+              <div class="department-grid" id="department-grid"></div>
+            </div>
+          </div>
+        </article>
+        <article class="panel voice-panel">
+          <div class="panel-head">
+            <div><div class="panel-title">Voice agent</div><div class="panel-caption">Speak or type a request to visualize its department route</div></div>
+            <span class="subtle-tag">PREVIEW</span>
+          </div>
+          <div class="voice-body">
+            <div class="assistant-status"><span class="dot"></span><span id="voice-status">Ready · commands are preview only</span></div>
+            <div class="voice-quote" id="voice-response">“Good day. Your command center is ready. Ask for a status briefing or route a request to a department.”</div>
+            <label class="transcript-label" for="voice-input">Command preview</label>
+            <textarea class="transcript-input" id="voice-input" placeholder="Try: Give me a status briefing"></textarea>
+            <div class="voice-actions">
+              <button class="primary-button" id="route-button">Preview route</button>
+              <button class="secondary-button" id="speak-button">Read status</button>
+            </div>
+            <div class="voice-footnote">Speech and network pulses are a user-interface visualization. Department agents are registered bots, not separate AI processes. This demo does not execute trades or commands.</div>
+          </div>
+        </article>
+      </section>
+      <section class="lower-grid">
+        <article class="panel">
+          <div class="panel-head"><div><div class="panel-title">Latest boardroom decision</div><div class="panel-caption">Recorded governance activity from the demo database</div></div><span class="subtle-tag">BOARDROOM</span></div>
+          <div class="meeting-card" id="meeting-card"><div class="empty-state">Waiting for the first boardroom workflow.</div></div>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><div><div class="panel-title">Recent ledger activity</div><div class="panel-caption">Latest entries · hash-chained demo ledger</div></div><span class="subtle-tag">LEDGER</span></div>
+          <div class="ledger-list" id="ledger-list"><div class="empty-state">No ledger entries yet.</div></div>
+        </article>
+      </section>
+      <div class="footer-note">Demo environment only · DRY_RUN is enforced · Values and activity are from your current Colab SQLite database · Do not use for live trading.</div>
+    </main>
+  </div>
+  <script>
+    const DEPARTMENTS = [
+      { key: "BOARDROOM", name: "Boardroom", icon: "♜" },
+      { key: "BBA_OPS", name: "Business Operations", icon: "▦" },
+      { key: "FINANCE", name: "Finance & Risk", icon: "◈" },
+      { key: "RESEARCH_RD", name: "Research & Development", icon: "⌕" },
+      { key: "TRADING", name: "Trading", icon: "↗" },
+      { key: "UI_UX", name: "Design & Experience", icon: "✧" },
+      { key: "SOFTWARE_DEV", name: "Software Development", icon: "⌘" },
+      { key: "CYBERSEC", name: "Cybersecurity", icon: "⬡" },
+    ];
+    let dashboardState = null;
+    let lastMeetingId = null;
+    const $ = (selector) => document.querySelector(selector);
+    const money = (value, currency) => new Intl.NumberFormat(undefined, {
+      style: "currency", currency: currency || "USD", maximumFractionDigits: 0
+    }).format(Number(value || 0));
+    const safeText = (value) => String(value ?? "");
+
+    async function refreshDashboard() {
+      try {
+        const response = await fetch("/api/dashboard", { cache: "no-store" });
+        if (!response.ok) throw new Error(`Dashboard API returned ${response.status}`);
+        dashboardState = await response.json();
+        renderDashboard(dashboardState);
+        $("#runtime-label").textContent = "Connected · temporary";
+        $("#sync-label").textContent = "Live data";
+        $("#error-banner").classList.remove("visible");
+      } catch (error) {
+        $("#runtime-label").textContent = "Connection issue";
+        $("#sync-label").textContent = "Offline";
+        $("#error-banner").textContent = `${error.message}. Make sure the Colab API cell is running, then refresh.`;
+        $("#error-banner").classList.add("visible");
+      }
+    }
+
+    function renderDashboard(state) {
+      const account = state.account;
+      const bots = state.bots || [];
+      const meetings = state.meetings || [];
+      const ledger = state.ledger || [];
+      if (account) {
+        $("#cash-value").textContent = money(account.unallocated_cash, account.currency);
+        $("#allocated-value").textContent = money(account.allocated_cash, account.currency);
+        $("#account-name").textContent = `${account.name} · ${account.mode}`;
+      } else {
+        $("#cash-value").textContent = money(0, "USD");
+        $("#allocated-value").textContent = money(0, "USD");
+        $("#account-name").textContent = "No account initialized";
+      }
+      $("#bot-value").textContent = String(bots.length);
+      $("#department-count").textContent = `Across ${DEPARTMENTS.length} departments`;
+      $("#meeting-value").textContent = String(state.meeting_count || 0);
+      $("#ledger-count").textContent = `${state.ledger_count || 0} ledger entries recorded`;
+      renderDepartments(bots);
+      renderMeeting(meetings[0]);
+      renderLedger(ledger, account?.currency);
+      requestAnimationFrame(drawWires);
+      if (meetings[0] && meetings[0].id !== lastMeetingId) {
+        lastMeetingId = meetings[0].id;
+        replayWorkflow(meetings[0]);
+      }
+    }
+
+    function renderDepartments(bots) {
+      const grid = $("#department-grid");
+      grid.innerHTML = "";
+      for (const department of DEPARTMENTS) {
+        const members = bots.filter((bot) => bot.department === department.key);
+        const card = document.createElement("section");
+        card.className = "department-card";
+        card.id = `department-${department.key}`;
+        card.dataset.department = department.key;
+        const head = document.createElement("div");
+        head.className = "department-head";
+        head.innerHTML = `<span class="department-icon" aria-hidden="true">${department.icon}</span><span class="department-name"></span><span class="department-count">${members.length} ${members.length === 1 ? "agent" : "agents"}</span>`;
+        head.querySelector(".department-name").textContent = department.name;
+        card.append(head);
+
+        const list = document.createElement("div");
+        list.className = "agent-list";
+        if (!members.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-team";
+          empty.textContent = "No agents registered";
+          list.append(empty);
+        }
+        for (const member of members) {
+          const chip = document.createElement("div");
+          chip.className = "agent-chip";
+          chip.id = `agent-${member.id}`;
+          chip.dataset.agent = member.id;
+          const avatar = document.createElement("span");
+          avatar.className = "agent-avatar";
+          avatar.textContent = safeText(member.display_name).slice(0, 1).toUpperCase();
+          const label = document.createElement("span");
+          label.className = "agent-name";
+          label.textContent = member.display_name;
+          label.title = `${member.role_title} · ${member.hierarchy_level}`;
+          const state = document.createElement("span");
+          state.className = `agent-state${member.status === "SHADOW" ? " shadow" : ""}`;
+          state.title = `${member.status}${member.dry_run ? " · DRY_RUN" : ""}`;
+          chip.append(avatar, label, state);
+          list.append(chip);
+        }
+        card.append(list);
+        grid.append(card);
+      }
+    }
+
+    function renderMeeting(meeting) {
+      const target = $("#meeting-card");
+      if (!meeting) {
+        target.innerHTML = '<div class="empty-state">No boardroom decisions recorded yet.</div>';
+        return;
+      }
+      const confidence = Math.max(0, Math.min(100, Number(meeting.confidence || 0) * 100));
+      target.innerHTML = `
+        <div class="meeting-top">
+          <div class="meeting-symbol">${safeText(meeting.symbol)} <span class="meeting-meta">· ${safeText(meeting.regime)}</span></div>
+          <span class="directive">${safeText(meeting.directive)}</span>
+        </div>
+        <div class="meeting-meta">Cycle ${safeText(meeting.id)} · ${safeText(meeting.candle_ts || "timestamp unavailable")} · confidence ${confidence.toFixed(1)}%</div>
+        <div class="confidence-track" aria-label="Confidence ${confidence.toFixed(1)} percent"><div class="confidence-fill" style="width:${confidence}%"></div></div>`;
+    }
+
+    function renderLedger(entries, currency) {
+      const list = $("#ledger-list");
+      list.innerHTML = "";
+      if (!entries.length) {
+        list.innerHTML = '<div class="empty-state">No ledger entries recorded yet.</div>';
+        return;
+      }
+      for (const entry of entries.slice(0, 5)) {
+        const row = document.createElement("div");
+        row.className = "ledger-row";
+        const main = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "ledger-main";
+        title.textContent = `${entry.entry_type}${entry.symbol ? ` · ${entry.symbol}` : ""}`;
+        const sub = document.createElement("div");
+        sub.className = "ledger-sub";
+        sub.textContent = `#${entry.seq_no} · ${entry.created_at || "Recorded demo entry"}`;
+        const amount = document.createElement("div");
+        amount.className = "ledger-amount";
+        amount.textContent = `${Number(entry.cash_delta) > 0 ? "+" : ""}${money(entry.cash_delta, currency)}`;
+        main.append(title, sub);
+        row.append(main, amount);
+        list.append(row);
+      }
+    }
+
+    function centerOf(element) {
+      const box = element.getBoundingClientRect();
+      const parent = $("#network").getBoundingClientRect();
+      return { x: box.left + box.width / 2 - parent.left, y: box.top + box.height / 2 - parent.top };
+    }
+
+    function pathBetween(start, end, extraClass = "wire") {
+      const dx = end.x - start.x;
+      const bend = Math.max(24, Math.abs(dx) * .38);
+      return `<path class="${extraClass}" d="M ${start.x} ${start.y} C ${start.x + bend} ${start.y}, ${end.x - bend} ${end.y}, ${end.x} ${end.y}"/>`;
+    }
+
+    function drawWires() {
+      const svg = $("#wires");
+      const voice = $("#voice-node");
+      if (!voice || !$("#department-grid").children.length) return;
+      const voicePoint = centerOf(voice);
+      const fragments = [];
+      for (const department of DEPARTMENTS) {
+        const card = document.querySelector(`#department-${department.key}`);
+        if (!card) continue;
+        fragments.push(pathBetween(voicePoint, centerOf(card)));
+        for (const agent of card.querySelectorAll(".agent-chip")) {
+          fragments.push(pathBetween(centerOf(card), centerOf(agent)));
+        }
+      }
+      svg.setAttribute("viewBox", `0 0 ${$("#network").clientWidth} ${$("#network").clientHeight}`);
+      svg.innerHTML = fragments.join("");
+    }
+
+    function clearHighlights() {
+      document.querySelectorAll(".department-card.active, .agent-chip.active").forEach((node) => node.classList.remove("active"));
+      $("#voice-node").classList.remove("listening");
+    }
+
+    function animatePacket(start, end, delay = 0) {
+      const svg = $("#wires");
+      const id = `route-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("id", id);
+      const a = centerOf(start);
+      const b = centerOf(end);
+      const bend = Math.max(30, Math.abs(b.x - a.x) * .35);
+      path.setAttribute("d", `M ${a.x} ${a.y} C ${a.x + bend} ${a.y}, ${b.x - bend} ${b.y}, ${b.x} ${b.y}`);
+      path.setAttribute("class", "flow-wire");
+      svg.append(path);
+      const packet = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      packet.setAttribute("r", "4");
+      packet.setAttribute("class", "packet");
+      const motion = document.createElementNS("http://www.w3.org/2000/svg", "animateMotion");
+      motion.setAttribute("dur", "1.25s");
+      motion.setAttribute("begin", `${delay}s`);
+      motion.setAttribute("fill", "freeze");
+      const mpath = document.createElementNS("http://www.w3.org/2000/svg", "mpath");
+      mpath.setAttribute("href", `#${id}`);
+      motion.append(mpath);
+      packet.append(motion);
+      svg.append(packet);
+      setTimeout(() => { path.remove(); packet.remove(); }, delay * 1000 + 1500);
+    }
+
+    function replayWorkflow(meeting) {
+      const sequence = ["RESEARCH_RD", "BOARDROOM", "FINANCE"];
+      if (["BUY", "SELL"].includes(meeting.directive)) sequence.push("TRADING");
+      clearHighlights();
+      const voice = $("#voice-node");
+      voice.classList.add("listening");
+      let previous = voice;
+      sequence.forEach((key, index) => {
+        const card = document.querySelector(`#department-${key}`);
+        if (!card) return;
+        setTimeout(() => {
+          card.classList.add("active");
+          card.querySelectorAll(".agent-chip").forEach((chip) => chip.classList.add("active"));
+          animatePacket(previous, card, 0);
+          previous = card;
+        }, index * 480);
+      });
+      setTimeout(clearHighlights, sequence.length * 480 + 1600);
+    }
+
+    function departmentFor(text) {
+      const phrase = text.toLowerCase();
+      if (/trade|market|order|portfolio|symbol/.test(phrase)) return "TRADING";
+      if (/risk|cash|balance|fund|ledger|finance/.test(phrase)) return "FINANCE";
+      if (/research|model|data|signal|feature/.test(phrase)) return "RESEARCH_RD";
+      if (/design|interface|user experience|ui|ux/.test(phrase)) return "UI_UX";
+      if (/code|software|build|develop/.test(phrase)) return "SOFTWARE_DEV";
+      if (/security|audit|cyber/.test(phrase)) return "CYBERSEC";
+      if (/operation|business|process/.test(phrase)) return "BBA_OPS";
+      return "BOARDROOM";
+    }
+
+    async function previewVoiceRoute(text) {
+      if (!text.trim()) {
+        $("#voice-response").textContent = "Type a short request first, or use the microphone button.";
+        return;
+      }
+      const targetKey = departmentFor(text);
+      const target = document.querySelector(`#department-${targetKey}`);
+      clearHighlights();
+      $("#voice-node").classList.add("listening");
+      target?.classList.add("active");
+      target?.querySelectorAll(".agent-chip").forEach((chip) => chip.classList.add("active"));
+      animatePacket($("#voice-node"), target || $("#voice-node"));
+      $("#voice-status").textContent = "Previewing route · no command executed";
+
+      if (/status|brief|overview|balance/.test(text.toLowerCase())) {
+        try {
+          const state = await (await fetch("/api/dashboard", { cache: "no-store" })).json();
+          const account = state.account;
+          $("#voice-response").textContent = account
+            ? `${account.name} is in ${account.mode} mode with ${money(account.unallocated_cash, account.currency)} unallocated. ${state.bots.length} registered agents and ${(state.meetings || []).length} recent recorded decisions are visible.`
+            : "No account is initialized yet. The workflow map shows the registered bot teams.";
+        } catch {
+          $("#voice-response").textContent = `Request route previewed to ${DEPARTMENTS.find((item) => item.key === targetKey).name}. Dashboard data is temporarily unavailable.`;
+        }
+      } else {
+        $("#voice-response").textContent = `Request route previewed to ${DEPARTMENTS.find((item) => item.key === targetKey).name}. This is a visualization only; no agent command or trade was executed.`;
+      }
+      setTimeout(clearHighlights, 2200);
+    }
+
+    $("#refresh-button").addEventListener("click", refreshDashboard);
+    $("#refresh-icon").addEventListener("click", refreshDashboard);
+    $("#route-button").addEventListener("click", () => previewVoiceRoute($("#voice-input").value));
+    $("#speak-button").addEventListener("click", async () => {
+      await refreshDashboard();
+      $("#voice-input").value = "Give me a status briefing";
+      await previewVoiceRoute($("#voice-input").value);
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance($("#voice-response").textContent));
+      }
+    });
+    $("#mic-button").addEventListener("click", () => {
+      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Recognition) {
+        $("#voice-response").textContent = "Voice recognition is not available in this browser. Type a request below and choose Preview route.";
+        $("#voice-input").focus();
+        return;
+      }
+      const recognition = new Recognition();
+      recognition.lang = navigator.language || "en-US";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      $("#voice-status").textContent = "Listening in your browser…";
+      $("#voice-node").classList.add("listening");
+      recognition.onresult = (event) => {
+        const text = event.results[0][0].transcript;
+        $("#voice-input").value = text;
+        previewVoiceRoute(text);
+      };
+      recognition.onerror = () => {
+        $("#voice-status").textContent = "Voice input stopped · try typing instead";
+        $("#voice-node").classList.remove("listening");
+      };
+      recognition.onend = () => {
+        if ($("#voice-status").textContent === "Listening in your browser…") {
+          $("#voice-status").textContent = "Ready · commands are preview only";
+          $("#voice-node").classList.remove("listening");
+        }
+      };
+      recognition.start();
+    });
+    window.addEventListener("resize", () => requestAnimationFrame(drawWires));
+    refreshDashboard();
+    setInterval(refreshDashboard, 6000);
+  </script>
+</body>
+</html>

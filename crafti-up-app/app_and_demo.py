@@ -2,10 +2,12 @@ import sqlite3
 import json
 import sys
 import pandas as pd
+from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from typing import List, Optional
+from pathlib import Path
 
 from firm_db import DB_PATH, get_read_connection, get_chain_integrity, create_or_get_account
 from org_hierarchy import seed_initial_org, add_custom_bot
@@ -13,6 +15,11 @@ from quant_and_finance import calculate_zero_lookahead_features, RiskEngine
 from departments_engine import MultiDepartmentEngine
 
 app = FastAPI(title="Crafti Up Bank Command Dashboard", version="2.2")
+APP_DIR = Path(__file__).resolve().parent
+
+@app.get("/", include_in_schema=False)
+def dashboard():
+    return FileResponse(APP_DIR / "dashboard.html")
 
 # --- Pydantic Schemas for Dashboard endpoints ---
 class DepositRequest(BaseModel):
@@ -49,6 +56,50 @@ def get_overview():
             "ledger_count": ledger_count,
             "ledger_integrity": integrity_pass,
             "integrity_message": integrity_msg
+        }
+    finally:
+        conn.close()
+
+@app.get("/api/dashboard")
+def get_dashboard():
+    """Return one consistent snapshot for the live dashboard."""
+    conn = get_read_connection()
+    try:
+        account = conn.execute(
+            "SELECT id, name, mode, currency, unallocated_cash, allocated_cash, "
+            "realized_pnl_total, kill_switch_active FROM accounts ORDER BY id LIMIT 1"
+        ).fetchone()
+        bots = conn.execute(
+            "SELECT id, bot_key, display_name, department, hierarchy_level, role_title, "
+            "status, dry_run, allocated_capital, trainee_score FROM bots ORDER BY department, id"
+        ).fetchall()
+        meetings = conn.execute(
+            "SELECT id, candle_ts, symbol, regime, directive, confidence, transcript_json "
+            "FROM board_meetings ORDER BY id DESC LIMIT 8"
+        ).fetchall()
+        ledger = conn.execute(
+            "SELECT seq_no, entry_type, symbol, side, quantity, price, cash_delta, "
+            "running_cash_balance, created_at FROM ledger_entries ORDER BY seq_no DESC LIMIT 8"
+        ).fetchall()
+        meeting_count = conn.execute("SELECT COUNT(*) FROM board_meetings").fetchone()[0]
+        ledger_count = conn.execute("SELECT COUNT(*) FROM ledger_entries").fetchone()[0]
+
+        return {
+            "account": dict(account) if account else None,
+            "bots": [dict(bot) for bot in bots],
+            "meeting_count": meeting_count,
+            "ledger_count": ledger_count,
+            "meetings": [
+                {
+                    **{key: meeting[key] for key in (
+                        "id", "candle_ts", "symbol", "regime", "directive", "confidence"
+                    )},
+                    "transcript": json.loads(meeting["transcript_json"]),
+                }
+                for meeting in meetings
+            ],
+            "ledger": [dict(entry) for entry in ledger],
+            "generated_at": datetime.now(timezone.utc).isoformat(),
         }
     finally:
         conn.close()
