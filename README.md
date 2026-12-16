@@ -1,6 +1,6 @@
 # Crafti-Up
 
-A Google Colab notebook for working with and publishing this project to GitHub.
+Source repository for the Crafti-Up bot project.
 
 ## Crafti-Up Python application
 
@@ -26,8 +26,8 @@ has not been deployed to a public web host.
 ## Gemini with Firebase Genkit
 
 The server-side Gemini service is in `src/genkit-service.ts`; an example API
-server and test page are in `functions/` and `public/`. Install the server
-dependencies with:
+server and test page are in `functions/` and `public/`. This is source code,
+not a deployed service. Install the server dependencies with:
 
 ```sh
 npm install --prefix functions
@@ -38,12 +38,6 @@ Git. Node.js does not load `.env` automatically; with Node.js 20.6 or later,
 start the compiled server using
 `node --env-file=.env functions/lib/functions/src/index.js`.
 
-The web page uses Firebase Anonymous Authentication. Enable the Anonymous
-provider in Firebase Authentication before testing. The function verifies the
-Firebase ID token, caps prompt size, and limits scaling to two instances. Keep
-the Gemini key server-side; add App Check and usage monitoring before wider
-public use.
-
 Other server-side routes and background jobs can import and call the service:
 
 ```ts
@@ -52,8 +46,9 @@ const text = await generateAIContent(prompt);
 ```
 
 The example page uses Firebase Anonymous Authentication. Enable the Anonymous
-provider in Firebase Authentication before using it. Keep the Gemini key
-server-side; GitHub repository hosting alone cannot run this backend.
+provider in Firebase Authentication before testing. The API verifies Firebase
+ID tokens and caps prompt size. Keep the Gemini key server-side. GitHub stores
+the code but does not execute this backend.
 
 ```sh
 npm --prefix functions run build
@@ -87,10 +82,10 @@ Analytics if you do not want reporting.
 
 ## Connect Colab
 
-1. Open `Crafti-Up-Colab.ipynb` in Google Colab.
-2. In Colab, open **Secrets** and add `GITHUB_TOKEN` with a GitHub fine-grained personal access token that can write contents for this repository.
-3. Run the cells in order.
+Open [the notebook in Google Colab](https://colab.research.google.com/github/Syed-Yawar-Abbas/Crafti-Up-Public/blob/main/Crafti-Up-Colab.ipynb)
+and run its cells from top to bottom. This uses a temporary Colab runtime; it
+does not deploy the app as a permanent website. `GITHUB_TOKEN` is only needed
+if you choose to push additional changes from Colab.
 
-The notebook targets the public `Syed-Yawar-Abbas/Crafti-Up-Public` repository. It clones into `/content/Crafti-Up-Public`, preserves the live Colab project files, and can push selected project files there.
-
-The notebook does not upload database files.
+The notebook creates a separate demo database and does not upload or overwrite
+your existing database.
