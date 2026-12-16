@@ -11,8 +11,9 @@ A Google Colab notebook for working with and publishing this project to GitHub.
 npm install firebase
 ```
 
-Import `app` and `analytics` from `firebase.js` where needed. Analytics is
-initialized only in environments supported by the Firebase Analytics SDK.
+Import `app` and `analytics` from `firebase.js` where needed. `analytics` is a
+promise that resolves to the Analytics instance when supported, or `null` when
+the current environment does not support Analytics.
 
 The web configuration is intended to be included in client-side code; it is
 not a Firebase Admin credential. Protect data with Firebase Security Rules and
