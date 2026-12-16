@@ -2,21 +2,41 @@
 
 A Google Colab notebook for working with and publishing this project to GitHub.
 
+## Crafti-Up Python application
+
+The original Python project files and blueprint are in `crafti-up-app/`.
+The SQLite database is intentionally not included because it may contain
+account and ledger data. To run locally or in Colab:
+
+```sh
+python -m pip install -r crafti-up-app/requirements.txt
+cd crafti-up-app
+python firm_db.py
+uvicorn app_and_demo:app --host 0.0.0.0 --port 8000
+```
+
+The read-only API endpoints are `/api/overview`, `/api/ledger`, and
+`/api/boardroom`. Set `CRAFTI_DB_PATH` to choose a writable database location.
+The app runs in DRY_RUN mode by default; do not expose it publicly without
+adding authentication and reviewing the trading-related code.
+
+GitHub stores this source code but does not run the Python API. This project
+has not been deployed to a public web host.
+
 ## Gemini with Firebase Genkit
 
-The server-side Gemini service is in `src/genkit-service.ts`; the test page and
-authenticated API server are in `public/` and `functions/`. The project is
-configured for Cloud Run, not Firebase Hosting. Install the server dependencies
-with:
+The server-side Gemini service is in `src/genkit-service.ts`; an example API
+server and test page are in `functions/` and `public/`. Install the server
+dependencies with:
 
 ```sh
 npm install --prefix functions
 ```
 
-The Cloud Run service reads `GEMINI_API_KEY` from Google Secret Manager. For
-local testing, create `.env` from `.env.example`; this file is ignored by Git.
-Node.js does not load `.env` automatically; with Node.js 20.6 or later, start
-the compiled server using `node --env-file=.env functions/lib/functions/src/index.js`.
+For local testing, create `.env` from `.env.example`; this file is ignored by
+Git. Node.js does not load `.env` automatically; with Node.js 20.6 or later,
+start the compiled server using
+`node --env-file=.env functions/lib/functions/src/index.js`.
 
 The web page uses Firebase Anonymous Authentication. Enable the Anonymous
 provider in Firebase Authentication before testing. The function verifies the
@@ -31,31 +51,15 @@ import { generateAIContent } from "../src/genkit-service.js";
 const text = await generateAIContent(prompt);
 ```
 
-The web page uses Firebase Anonymous Authentication. Enable the Anonymous
-provider in Firebase Authentication before testing. The API verifies Firebase
-ID tokens, caps prompt size, and limits Cloud Run scaling to two instances.
-Keep the Gemini key server-side; add App Check and usage monitoring before
-wider public use.
-
-To publish without Firebase Hosting, configure GitHub Actions with:
-
-- Repository variable `GCP_PROJECT_ID` set to `crafti-up`.
-- Repository secret `GCP_SA_KEY` containing a Google Cloud service-account JSON key. Grant it Cloud Run Admin, Cloud Build Editor, Artifact Registry Writer, Service Account User, Service Usage Consumer, and Secret Manager Secret Version Adder.
-- Repository secret `GEMINI_API_KEY` containing your Gemini API key.
-
-Create a Secret Manager secret named `gemini-api-key`, and grant the Cloud Run
-runtime service account Secret Manager Secret Accessor. Enable the Cloud Run,
-Cloud Build, Artifact Registry, and Secret Manager APIs. Then manually run
-**Deploy Crafti-Up to Cloud Run** in the repository's Actions tab. The workflow
-prints the public app URL when deployment succeeds.
+The example page uses Firebase Anonymous Authentication. Enable the Anonymous
+provider in Firebase Authentication before using it. Keep the Gemini key
+server-side; GitHub repository hosting alone cannot run this backend.
 
 ```sh
 npm --prefix functions run build
 ```
 
-Do not commit Gemini keys or expose them in browser code. Review
-`npm audit --prefix functions` before deployment; the current Genkit dependency
-tree still reports high severity advisories without a nonbreaking fix.
+Do not commit Gemini keys or expose them in browser code.
 
 ## Firebase web app
 
