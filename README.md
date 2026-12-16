@@ -5,24 +5,25 @@ A Google Colab notebook for working with and publishing this project to GitHub.
 ## Firebase web app
 
 `firebase-config.js` contains the Firebase web SDK configuration for the
-`crafti-up` project. In a JavaScript app, install the Firebase SDK and import
-the configuration when initializing Firebase:
+`crafti-up` project. Install the Firebase SDK in your JavaScript app:
 
-```js
-import { initializeApp } from "firebase/app";
-import { firebaseConfig } from "./firebase-config.js";
-
-export const app = initializeApp(firebaseConfig);
+```sh
+npm install firebase
 ```
+
+Import `app` and `analytics` from `firebase.js` where needed. Analytics is
+initialized only in environments supported by the Firebase Analytics SDK.
 
 The web configuration is intended to be included in client-side code; it is
 not a Firebase Admin credential. Protect data with Firebase Security Rules and
 restrict the API key in Google Cloud as appropriate. Firebase Authentication,
 Firestore, and other services must be enabled and configured separately.
 
-The duplicate Analytics web-stream warning does not prevent Firebase SDK setup.
-`measurementId` is optional; do not create another Analytics stream for the
-same app ID.
+The Firebase console currently reports that this app is not linked to a Google
+Analytics stream. The SDK config includes a `measurementId`, but Analytics
+reporting requires linking or creating a stream for this app in the Firebase
+console. Until then, Firebase app initialization works independently; skip
+Analytics if you do not want reporting.
 
 ## Connect Colab
 
