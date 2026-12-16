@@ -81,6 +81,6 @@ Analytics if you do not want reporting.
 2. In Colab, open **Secrets** and add `GITHUB_TOKEN` with a GitHub fine-grained personal access token that can write contents for this repository.
 3. Run the cells in order.
 
-The notebook can clone this repository into `/content/Crafti-Up`, preserve the live Colab project files, and optionally push selected project files back to GitHub.
+The notebook targets the public `Syed-Yawar-Abbas/Crafti-Up-Public` repository. It clones into `/content/Crafti-Up-Public`, preserves the live Colab project files, and can push selected project files there.
 
 The notebook does not upload database files.
