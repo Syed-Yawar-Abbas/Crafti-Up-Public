@@ -1,0 +1,53 @@
+name: Deploy Crafti-Up to Cloud Run
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: us-central1
+      SERVICE: crafti-up
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - name: Validate deployment settings
+        run: |
+          test -n "$PROJECT_ID" || { echo "Set the GCP_PROJECT_ID repository variable."; exit 1; }
+          test -n "$GEMINI_API_KEY" || { echo "Set the GEMINI_API_KEY repository secret."; exit 1; }
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+      - name: Update Gemini secret in Secret Manager
+        run: |
+          printf '%s' "$GEMINI_API_KEY" | gcloud secrets versions add gemini-api-key \
+            --data-file=- --project="$PROJECT_ID"
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+      - name: Build and deploy
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --source . \
+            --region "$REGION" \
+            --project "$PROJECT_ID" \
+            --allow-unauthenticated \
+            --max 2 \
+            --set-secrets "GEMINI_API_KEY=gemini-api-key:latest" \
+            --quiet
+          gcloud run services describe "$SERVICE" \
+            --region "$REGION" --project "$PROJECT_ID" \
+            --format="value(status.url)"

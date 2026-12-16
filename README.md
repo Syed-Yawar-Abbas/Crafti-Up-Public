@@ -5,19 +5,18 @@ A Google Colab notebook for working with and publishing this project to GitHub.
 ## Gemini with Firebase Genkit
 
 The server-side Gemini service is in `src/genkit-service.ts`; the test page and
-authenticated HTTPS function are in `public/` and `functions/`. Install the
-function dependencies with:
+authenticated API server are in `public/` and `functions/`. The project is
+configured for Cloud Run, not Firebase Hosting. Install the server dependencies
+with:
 
 ```sh
 npm install --prefix functions
 ```
 
-The function reads `GEMINI_API_KEY` from Firebase Secret Manager. To test with
-the Firebase emulators, create a root `.secret.local` file containing
-`GEMINI_API_KEY=your_api_key_here`; this file is ignored by Git. For other local
-Node processes, `.env.example` shows the variable name. Node.js does not load
-`.env` files automatically; with Node.js 20.6 or later use
-`node --env-file=.env ...`, or use your existing environment loader.
+The Cloud Run service reads `GEMINI_API_KEY` from Google Secret Manager. For
+local testing, create `.env` from `.env.example`; this file is ignored by Git.
+Node.js does not load `.env` automatically; with Node.js 20.6 or later, start
+the compiled server using `node --env-file=.env functions/lib/functions/src/index.js`.
 
 The web page uses Firebase Anonymous Authentication. Enable the Anonymous
 provider in Firebase Authentication before testing. The function verifies the
@@ -32,20 +31,31 @@ import { generateAIContent } from "../src/genkit-service.js";
 const text = await generateAIContent(prompt);
 ```
 
-To publish the test app, install the Firebase CLI if needed, authenticate, add
-the Gemini key to Secret Manager, and deploy:
+The web page uses Firebase Anonymous Authentication. Enable the Anonymous
+provider in Firebase Authentication before testing. The API verifies Firebase
+ID tokens, caps prompt size, and limits Cloud Run scaling to two instances.
+Keep the Gemini key server-side; add App Check and usage monitoring before
+wider public use.
+
+To publish without Firebase Hosting, configure GitHub Actions with:
+
+- Repository variable `GCP_PROJECT_ID` set to `crafti-up`.
+- Repository secret `GCP_SA_KEY` containing a Google Cloud service-account JSON key. Grant it Cloud Run Admin, Cloud Build Editor, Artifact Registry Writer, Service Account User, Service Usage Consumer, and Secret Manager Secret Version Adder.
+- Repository secret `GEMINI_API_KEY` containing your Gemini API key.
+
+Create a Secret Manager secret named `gemini-api-key`, and grant the Cloud Run
+runtime service account Secret Manager Secret Accessor. Enable the Cloud Run,
+Cloud Build, Artifact Registry, and Secret Manager APIs. Then manually run
+**Deploy Crafti-Up to Cloud Run** in the repository's Actions tab. The workflow
+prints the public app URL when deployment succeeds.
 
 ```sh
-npm install -g firebase-tools
-firebase login
-firebase functions:secrets:set GEMINI_API_KEY
-firebase deploy --only functions,hosting
+npm --prefix functions run build
 ```
 
-The site is configured for `https://crafti-up.web.app`. Do not commit Gemini
-keys or expose them in browser code. Review `npm audit --prefix functions`
-before deployment; the current Genkit dependency tree still reports high
-severity advisories without a nonbreaking fix.
+Do not commit Gemini keys or expose them in browser code. Review
+`npm audit --prefix functions` before deployment; the current Genkit dependency
+tree still reports high severity advisories without a nonbreaking fix.
 
 ## Firebase web app
 
