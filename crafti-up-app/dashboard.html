@@ -1,222 +1,208 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Crafti-Up Control Matrix</title>
-    <style>
-        body {
-            background-color: #08090e;
-            color: #00f0ff;
-            font-family: 'Consolas', 'Courier New', monospace;
-            padding: 25px;
-            margin: 0;
-        }
-        .control-hub {
-            max-width: 1200px;
-            margin: 0 auto;
-            border: 2px solid #ff007f;
-            box-shadow: 0 0 30px rgba(255, 0, 127, 0.25);
-            border-radius: 12px;
-            padding: 25px;
-            background: #0d0e15;
-        }
-        .matrix-title {
-            text-align: center;
-            text-transform: uppercase;
-            letter-spacing: 3px;
-            color: #ff007f;
-            text-shadow: 0 0 10px #ff007f;
-            margin-top: 0;
-            font-size: 26px;
-        }
-        .panel-grid {
-            display: grid;
-            grid-template-columns: 1fr 1.2fr;
-            gap: 20px;
-            margin-top: 20px;
-        }
-        .sub-panel {
-            background: #11131c;
-            border: 1px solid #1f2937;
-            border-radius: 8px;
-            padding: 15px;
-            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
-        }
-        .panel-header {
-            color: #38bdf8;
-            border-bottom: 1px solid #1e293b;
-            padding-bottom: 8px;
-            margin-top: 0;
-            text-transform: uppercase; 
-            font-size: 14px;
-            letter-spacing: 1px;
-        }
-        .search-box {
-            background: #1e293b;
-            border: 1px solid #00f0ff;
-            color: #fff;
-            padding: 8px;
-            border-radius: 4px;
-            width: 100%;
-            box-sizing: border-box;
-            margin-bottom: 15px;
-            font-family: inherit;
-        }
-        .agents-container {
-            max-height: 320px;
-            overflow-y: auto;
-            padding-right: 5px;
-        }
-        .agent-strip {
-            background: #090a0f;
-            border-left: 4px solid #00f0ff;
-            padding: 10px;
-            margin-bottom: 8px;
-            border-radius: 0 4px 4px 0;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .tech-details {
-            font-size: 11px;
-            color: #64748b;
-        }
-        .voice-terminal {
-            background: #020204;
-            border: 1px solid #334155;
-            padding: 15px;
-            border-radius: 6px;
-            margin-top: 20px;
-        }
-        .terminal-input {
-            background: transparent;
-            border: none;
-            border-bottom: 2px solid #ff007f;
-            color: #00ff66;
-            width: 75%;
-            font-size: 16px;
-            outline: none; 
-            padding: 5px;
-            font-family: inherit;
-        }
-        .action-btn {
-            background: transparent;
-            border: 1px solid #00f0ff;
-            color: #00f0ff;
-            padding: 10px 20px;
-            font-weight: bold;
-            cursor: pointer;
-            text-transform: uppercase;
-            font-family: inherit;
-        }
-        .action-btn:hover {
-            background: #00f0ff;
-            color: #000;
-            box-shadow: 0 0 15px #00f0ff;
-        }
-        .pulse-circle {
-            width: 12px;
-            height: 12px;
-            background-color: #00ff66;
-            border-radius: 50%;
-            display: inline-block;
-            box-shadow: 0 0 10px #00ff66;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crafti-Up — the firm, mapped</title>
+<meta name="claude:search" content="Interactive radial map of Crafti-Up's 93 AI agents. Each of 24 departments is a coloured sector around a glowing executive core; lines show who reports to whom. Click an agent for skills, tools and cross-department links. Looks like an organisation chart crossed with a star map.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0912;--ink:#f1ecfb;--mute:#8f88ab;--rule:#241f3a;--core:#ffe9b8;
+--disp:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif;--body:"Instrument Sans",system-ui,sans-serif;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--body);min-height:100vh;overflow-x:hidden}
+button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;text-align:left;padding:0}
+:focus-visible{outline:2px solid var(--core);outline-offset:3px;border-radius:2px}
+.top{display:flex;align-items:center;gap:20px;padding:14px 28px;border-bottom:1px solid var(--rule)}
+.mark{font:700 19px var(--disp);letter-spacing:-.02em;margin-right:auto}
+.mark sup{font:500 11px var(--body);color:var(--mute);margin-left:6px;letter-spacing:0}
+.src{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12.5px}
+.voice-label{white-space:nowrap}
+.src i{width:8px;height:8px;border-radius:50%;background:#f5a65b}
+.src.live i{background:#7cf0c9;box-shadow:0 0 0 3px #7cf0c922;animation:br 3s ease-in-out infinite}
+@keyframes br{50%{box-shadow:0 0 0 7px #7cf0c900}}
+.find{position:relative}
+.find input{width:230px;background:transparent;border:0;border-bottom:1px solid var(--rule);padding:6px 2px;outline:0}
+.find input:focus{border-color:var(--core)}
+.find kbd{position:absolute;right:2px;top:7px;color:var(--mute);font:11px var(--body);border:1px solid var(--rule);border-radius:4px;padding:0 5px}
+.hits{position:absolute;top:100%;left:0;right:0;background:#13102180;backdrop-filter:blur(14px);border:1px solid var(--rule);z-index:5;list-style:none;margin:4px 0 0;padding:4px}
+.hits button{width:100%;padding:7px 8px;display:flex;justify-content:space-between;gap:10px}
+.hits button:hover,.hits button:focus-visible{background:#ffffff0d}
+.hits small{color:var(--mute)}
+.wrap{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:calc(100vh - 120px)}
+.idx{border-right:1px solid var(--rule);padding:22px 0 22px 28px;overflow:auto;max-height:calc(100vh - 120px)}
+.idx h2{font:500 12px var(--body);color:var(--mute);margin:0 0 10px}
+.d{display:flex;justify-content:space-between;gap:10px;width:100%;padding:5px 18px 5px 12px;border-left:3px solid var(--c);color:#c9c2e0;font-size:13.5px;opacity:.78;transition:opacity .15s,color .15s}
+.d:hover,.d[aria-pressed=true]{opacity:1;color:#fff}
+.d[aria-pressed=true]{background:linear-gradient(90deg,#ffffff12,transparent)}
+.d span:last-child{color:var(--mute)}
+.stage{position:relative;overflow:hidden;background:radial-gradient(ellipse 46% 46% at 50% 50%,#ffe9b81c,transparent 70%),radial-gradient(ellipse 60% 60% at 70% 80%,#6a3df018,transparent 70%)}
+.lede{position:absolute;left:32px;top:24px;max-width:290px;margin:0;font:500 25px/1.15 var(--disp);letter-spacing:-.025em;z-index:1}
+.lede span{color:var(--mute)}
+svg{display:block;width:100%;height:calc(100vh - 120px);min-height:560px}
+.e{fill:none;stroke-linecap:round;transition:opacity .25s}
+.sec text{font:600 10.5px var(--body);fill:#cfc8e6;text-anchor:middle;pointer-events:none}
+.sec{cursor:pointer}
+.nd{cursor:pointer;transition:opacity .25s}
+.draw .e{stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1.4s .1s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.sheet{position:absolute;top:0;right:0;bottom:0;width:340px;max-width:100%;background:#0f0c1ccc;backdrop-filter:blur(18px);border-left:1px solid var(--rule);padding:24px 26px;overflow:auto;transform:translateX(102%);transition:transform .35s cubic-bezier(.2,.8,.2,1);z-index:3}
+.sheet.on{transform:none}
+.x{position:absolute;right:18px;top:16px;color:var(--mute);font-size:20px;line-height:1}
+.who{font:700 28px/1.05 var(--disp);letter-spacing:-.03em;margin:4px 0 6px}
+.sub{color:var(--mute);font-size:13px}
+.sec2{margin-top:20px;border-top:1px solid var(--rule);padding-top:12px}
+.sec2>b{display:block;font-weight:500;color:var(--mute);font-size:12px;margin-bottom:8px}
+.sc{display:grid;grid-template-columns:104px 1fr 30px;align-items:center;gap:10px;margin:9px 0;font-size:13px}
+.sc u{height:1px;background:var(--rule);position:relative;display:block}
+.sc u i{position:absolute;left:var(--v);top:-4px;width:9px;height:9px;border-radius:50%;background:var(--c);transform:translateX(-50%)}
+.sc em{font:500 14px var(--disp);font-style:normal;text-align:right}
+.chip{display:inline-block;margin:0 6px 6px 0;padding:2px 9px;border:1px solid var(--rule);border-radius:99px;font-size:12.5px;color:#d8d2ee}
+.chip.l{border-color:var(--c);cursor:pointer}
+.upload-note{color:var(--mute);font-size:11px;line-height:1.5;margin:0 0 9px}
+.upload-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.upload-button,.template-button,.runtime-select{border:1px solid var(--rule);border-radius:6px;padding:7px 9px;background:#ffffff0a;color:var(--ink);font:12px var(--body)}
+.upload-button,.template-button{cursor:pointer}
+.upload-button:hover,.template-button:hover{border-color:var(--core)}
+.upload-state{min-height:16px;margin:8px 0 0;color:var(--core);font-size:11px}
+.runtime-select{width:100%;margin-bottom:7px}
+.foot{border-top:1px solid var(--rule);padding:12px 28px;display:flex;gap:26px;flex-wrap:wrap;color:var(--mute);font-size:12.5px;align-items:baseline}
+.foot b{color:var(--ink);font-weight:500}
+.foot span span{color:var(--ink)}
+.none{color:var(--mute)}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}.idx{border:0;max-height:none;padding:16px 20px;display:none}.lede{font-size:21px;max-width:230px;left:18px}svg{height:auto;aspect-ratio:1;min-height:0;margin-top:60px}.sheet{position:fixed;top:auto;height:62vh;width:100%;border-left:0;border-top:1px solid var(--rule);transform:translateY(102%)}.top{flex-wrap:wrap;padding:12px 18px}.find input{width:150px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.draw .e{stroke-dasharray:none}}
+</style>
 </head>
 <body>
-    <div class='control-hub'>
-        <h2 class='matrix-title'>☑ Crafti-Up Corporate Matrix ☑</h2>
-        <div class='panel-grid'>
-            <div class='sub-panel'>
-                <h3 class='panel-header'>፶ Department Filtering Grid</h3>
-                <select id='deptSelector' class='search-box' onchange='filterAgents()'>
-                    <option value='ALL'>[VIEW ALL DEPARTMENTS]</option>
-                </select>
-                <div class='agents-container' id='agentsList'></div>
-            </div>
-            <div class='sub-panel'>
-                <h3 class='panel-header'>ሐ Live System Telemetry & Log Stream</h3>
-                <div style='background: #000; border: 1px solid #1e293b; height: 310px; overflow-y: auto; padding: 15px; border-radius: 4px;'>
-                    <pre id='liveLogConsole' style='color: #00ff66; margin: 0; font-size: 11px; line-height: 1.6;'>[OK] Connected system to /content/crafti_up_production.db
-[CRAFTI]: Standing by for live instructions, Founder Yawar...</pre>
-                </div>
-            </div>
-        </div>
-        <div class='voice-terminal'>
-            <div style='display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;'>
-                <span>ጄ <strong>CRAFTI VOICE CONSOLE</strong></span>
-                <div>
-                    <span class='pulse-circle'></span>
-                    <span style='color: #00ff66; font-size: 11px; margin-left: 5px;'>CONNECTED [PRODUCTION]</span>
-                </div>
-            </div>
-            <input type='text' id='terminalCmd' class='terminal-input' placeholder='Say: "Crafti, run a ledger compliance validation..."'>
-            <button class='action-btn' style='float: right;' onclick='sendCommand()'>Execute</button>
-        </div>
-    </div>
-    <script>
-        let allAgents = [];
-        async function loadData() {
-            try {
-                const response = await fetch('/api/dashboard');
-                const data = await response.json();
-                allAgents = data.agents || [];
-                const selector = document.getElementById('deptSelector');
-                const depts = [...new Set(allAgents.map(a => a.dept))];
-                depts.forEach(d => {
-                    const opt = document.createElement('option');
-                    opt.value = d; opt.textContent = d;
-                    selector.appendChild(opt);
-                });
-                renderAgents(allAgents);
-            } catch(e) {
-                console.error("Error fetching dashboard telemetry.", e);
-            }
-        }
-        function renderAgents(list) {
-            const container = document.getElementById("agentsList");
-            container.innerHTML = "";
-            list.forEach(agent => {
-                container.innerHTML += `
-                    <div class='agent-strip'>
-                        <div>
-                            <strong style='color: #fff;'>${agent.name}</strong><br>
-                            <span class='tech-details'>${agent.role}</span>
-                        </div>
-                        <span style='font-size: 11px; color: #ff007f;'>${agent.status || 'ACTIVE'}</span>
-                    </div>
-                `;
-            });
-        }
-        function filterAgents() {
-            const val = document.getElementById('deptSelector').value;
-            renderAgents(val === 'ALL' ? allAgents : allAgents.filter(a => a.dept === val));
-        }
-        async function sendCommand() {
-            const input = document.getElementById('terminalCmd');
-            const consoleLog = document.getElementById('liveLogConsole');
-            const cmd = input.value; if(!cmd) return;
-            consoleLog.innerHTML += `
-[USER]: "${cmd}"`;
-            input.value = "";
-            try {
-                const response = await fetch('/api/boardroom', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({command: cmd})
-                });
-                const result = await response.json();
-                consoleLog.innerHTML += `
-[SYSTEM RESPONSE]: ${result.response || 'Acknowledged.'}`;
-            } catch (e) {
-                consoleLog.innerHTML += `
-[ERROR]: Dynamic callback failed.`;
-            }
-            consoleLog.scrollTop = consoleLog.scrollHeight;
-        }
-        window.onload = loadData;
-    </script>
+<header class="top">
+ <div class="mark">Crafti-Up<sup>agents</sup></div>
+ <div class="src voice-label" title="Crafti voice profile; this map does not dispatch voice commands">Crafti · voice assistant</div>
+ <div class="src" id="src"><i></i><span>Connecting…</span></div>
+ <div class="find"><input id="q" placeholder="Find an agent or role" autocomplete="off" aria-label="Find an agent or role"><kbd>/</kbd><ul class="hits" id="hits" hidden></ul></div>
+</header>
+<div class="wrap">
+ <aside class="idx"><h2>Departments</h2><div id="idx"></div></aside>
+ <section class="stage" id="stage">
+  <p class="lede" id="lede"></p>
+  <svg id="map" viewBox="0 0 800 800" role="img" aria-label="Radial map of agents grouped by department"></svg>
+  <div class="sheet" id="sheet" aria-live="polite"></div>
+ </section>
+</div>
+<footer class="foot" id="foot"></footer>
+<script id="snap" type="application/json">{"generated_at": "2026-12-18T21:38:52.748100+00:00", "database": "crafti_agents.db", "agents": [{"id": 1, "name": "CEO Elena", "dept_id": 1, "dept": "Executive Management", "role": "Chief Executive Officer (CEO)", "tier": "Executive", "reports_to": null, "connected": [], "skills": {"technical": 0.94, "comms": 0.99, "compliance": 0.92, "tags": ["Executive Management", "Chief Executive Officer (CEO)", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_executive_management", "mcp_toolchain_chief_executive_officer_(ceo)", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.11, "pitch": 1.0}}, {"id": 2, "name": "Founder Yawar", "dept_id": 1, "dept": "Executive Management", "role": "Founder / Owner", "tier": "Executive", "reports_to": 1, "connected": [], "skills": {"technical": 0.85, "comms": 0.94, "compliance": 0.93, "tags": ["Executive Management", "Founder / Owner", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_executive_management", "mcp_toolchain_founder_/_owner", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.05, "pitch": 0.93}}, {"id": 3, "name": "Director Michael", "dept_id": 2, "dept": "Software Development", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [3, 5, 7, 6], "skills": {"technical": 0.87, "comms": 0.86, "compliance": 0.86, "tags": ["Software Development", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_software_development", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.09, "pitch": 1.04}}, {"id": 4, "name": "Lead James", "dept_id": 2, "dept": "Software Development", "role": "Team Lead", "tier": "Lead", "reports_to": 3, "connected": [3, 5, 7, 6], "skills": {"technical": 0.95, "comms": 0.91, "compliance": 0.9, "tags": ["Software Development", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_software_development", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.96, "pitch": 0.99}}, {"id": 5, "name": "Specialist Emily", "dept_id": 2, "dept": "Software Development", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 4, "connected": [3, 5, 7, 6], "skills": {"technical": 0.91, "comms": 0.72, "compliance": 0.81, "tags": ["Software Development", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_software_development", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.98, "pitch": 1.07}}, {"id": 6, "name": "Specialist Linda", "dept_id": 2, "dept": "Software Development", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 4, "connected": [3, 5, 7, 6], "skills": {"technical": 0.9, "comms": 0.75, "compliance": 0.79, "tags": ["Software Development", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_software_development", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.95, "pitch": 1.09}}, {"id": 7, "name": "Director Jessica", "dept_id": 3, "dept": "UI/UX & Product Design", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [2, 14], "skills": {"technical": 0.82, "comms": 0.85, "compliance": 0.91, "tags": ["UI/UX & Product Design", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_ui/ux_&_product_design", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.11, "pitch": 1.02}}, {"id": 8, "name": "Lead David", "dept_id": 3, "dept": "UI/UX & Product Design", "role": "Team Lead", "tier": "Lead", "reports_to": 7, "connected": [2, 14], "skills": {"technical": 0.97, "comms": 0.89, "compliance": 0.82, "tags": ["UI/UX & Product Design", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.97, "pipelines": ["mcp_toolchain_ui/ux_&_product_design", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.97, "pitch": 0.99}}, {"id": 9, "name": "Specialist Linda", "dept_id": 3, "dept": "UI/UX & Product Design", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 8, "connected": [2, 14], "skills": {"technical": 0.95, "comms": 0.86, "compliance": 0.77, "tags": ["UI/UX & Product Design", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_ui/ux_&_product_design", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.09, "pitch": 1.0}}, {"id": 10, "name": "Specialist Emily", "dept_id": 3, "dept": "UI/UX & Product Design", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 8, "connected": [2, 14], "skills": {"technical": 0.92, "comms": 0.71, "compliance": 0.76, "tags": ["UI/UX & Product Design", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_ui/ux_&_product_design", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.14, "pitch": 1.04}}, {"id": 11, "name": "Director Sarah", "dept_id": 4, "dept": "Cybersecurity", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [6, 2, 18], "skills": {"technical": 0.87, "comms": 0.87, "compliance": 0.9, "tags": ["Cybersecurity", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_cybersecurity", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.12, "pitch": 1.08}}, {"id": 12, "name": "Lead David", "dept_id": 4, "dept": "Cybersecurity", "role": "Team Lead", "tier": "Lead", "reports_to": 11, "connected": [6, 2, 18], "skills": {"technical": 0.92, "comms": 0.83, "compliance": 0.82, "tags": ["Cybersecurity", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_cybersecurity", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.96, "pitch": 0.96}}, {"id": 13, "name": "Specialist Daniel", "dept_id": 4, "dept": "Cybersecurity", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 12, "connected": [6, 2, 18], "skills": {"technical": 0.94, "comms": 0.74, "compliance": 0.77, "tags": ["Cybersecurity", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_cybersecurity", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.05, "pitch": 0.98}}, {"id": 14, "name": "Specialist Michael", "dept_id": 4, "dept": "Cybersecurity", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 12, "connected": [6, 2, 18], "skills": {"technical": 0.98, "comms": 0.79, "compliance": 0.76, "tags": ["Cybersecurity", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.98, "pipelines": ["mcp_toolchain_cybersecurity", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.1, "pitch": 1.13}}, {"id": 15, "name": "Director David", "dept_id": 5, "dept": "Quality Assurance", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [2], "skills": {"technical": 0.88, "comms": 0.97, "compliance": 0.94, "tags": ["Quality Assurance", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_quality_assurance", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.03, "pitch": 0.93}}, {"id": 16, "name": "Lead David", "dept_id": 5, "dept": "Quality Assurance", "role": "Team Lead", "tier": "Lead", "reports_to": 15, "connected": [2], "skills": {"technical": 0.96, "comms": 0.91, "compliance": 0.83, "tags": ["Quality Assurance", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.96, "pipelines": ["mcp_toolchain_quality_assurance", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.13, "pitch": 0.93}}, {"id": 17, "name": "Specialist Sarah", "dept_id": 5, "dept": "Quality Assurance", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 16, "connected": [2], "skills": {"technical": 0.86, "comms": 0.87, "compliance": 0.75, "tags": ["Quality Assurance", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_quality_assurance", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.12, "pitch": 1.03}}, {"id": 18, "name": "Specialist Emily", "dept_id": 5, "dept": "Quality Assurance", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 16, "connected": [2], "skills": {"technical": 0.91, "comms": 0.79, "compliance": 0.84, "tags": ["Quality Assurance", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_quality_assurance", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.02, "pitch": 1.07}}, {"id": 19, "name": "Director Alex", "dept_id": 6, "dept": "DevOps & Cloud Engineering", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [4, 2, 10], "skills": {"technical": 0.83, "comms": 0.92, "compliance": 0.88, "tags": ["DevOps & Cloud Engineering", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_devops_&_cloud_engineering", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.96, "pitch": 0.96}}, {"id": 20, "name": "Lead Michael", "dept_id": 6, "dept": "DevOps & Cloud Engineering", "role": "Team Lead", "tier": "Lead", "reports_to": 19, "connected": [4, 2, 10], "skills": {"technical": 0.97, "comms": 0.85, "compliance": 0.86, "tags": ["DevOps & Cloud Engineering", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.97, "pipelines": ["mcp_toolchain_devops_&_cloud_engineering", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.04, "pitch": 0.96}}, {"id": 21, "name": "Specialist Daniel", "dept_id": 6, "dept": "DevOps & Cloud Engineering", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 20, "connected": [4, 2, 10], "skills": {"technical": 0.88, "comms": 0.82, "compliance": 0.81, "tags": ["DevOps & Cloud Engineering", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_devops_&_cloud_engineering", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.05, "pitch": 1.09}}, {"id": 22, "name": "Specialist Michael", "dept_id": 6, "dept": "DevOps & Cloud Engineering", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 20, "connected": [4, 2, 10], "skills": {"technical": 0.87, "comms": 0.82, "compliance": 0.84, "tags": ["DevOps & Cloud Engineering", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_devops_&_cloud_engineering", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.04, "pitch": 0.99}}, {"id": 23, "name": "Director Jessica", "dept_id": 7, "dept": "Database & Data Engineering", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [2, 8], "skills": {"technical": 0.82, "comms": 0.97, "compliance": 0.9, "tags": ["Database & Data Engineering", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_database_&_data_engineering", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.12, "pitch": 0.95}}, {"id": 24, "name": "Lead David", "dept_id": 7, "dept": "Database & Data Engineering", "role": "Team Lead", "tier": "Lead", "reports_to": 23, "connected": [2, 8], "skills": {"technical": 0.93, "comms": 0.88, "compliance": 0.9, "tags": ["Database & Data Engineering", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_database_&_data_engineering", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.04, "pitch": 1.14}}, {"id": 25, "name": "Specialist James", "dept_id": 7, "dept": "Database & Data Engineering", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 24, "connected": [2, 8], "skills": {"technical": 0.95, "comms": 0.87, "compliance": 0.79, "tags": ["Database & Data Engineering", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_database_&_data_engineering", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.05, "pitch": 1.05}}, {"id": 26, "name": "Specialist Emily", "dept_id": 7, "dept": "Database & Data Engineering", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 24, "connected": [2, 8], "skills": {"technical": 0.92, "comms": 0.87, "compliance": 0.79, "tags": ["Database & Data Engineering", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_database_&_data_engineering", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.07, "pitch": 0.98}}, {"id": 27, "name": "Director Jessica", "dept_id": 8, "dept": "Artificial Intelligence & ML", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [7, 2, 11], "skills": {"technical": 0.86, "comms": 0.92, "compliance": 0.87, "tags": ["Artificial Intelligence & ML", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_artificial_intelligence_&_ml", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.06, "pitch": 1.15}}, {"id": 28, "name": "Lead Linda", "dept_id": 8, "dept": "Artificial Intelligence & ML", "role": "Team Lead", "tier": "Lead", "reports_to": 27, "connected": [7, 2, 11], "skills": {"technical": 0.96, "comms": 0.9, "compliance": 0.81, "tags": ["Artificial Intelligence & ML", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.96, "pipelines": ["mcp_toolchain_artificial_intelligence_&_ml", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.99, "pitch": 1.08}}, {"id": 29, "name": "Specialist Emily", "dept_id": 8, "dept": "Artificial Intelligence & ML", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 28, "connected": [7, 2, 11], "skills": {"technical": 0.95, "comms": 0.86, "compliance": 0.81, "tags": ["Artificial Intelligence & ML", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_artificial_intelligence_&_ml", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.05, "pitch": 1.12}}, {"id": 30, "name": "Specialist Daniel", "dept_id": 8, "dept": "Artificial Intelligence & ML", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 28, "connected": [7, 2, 11], "skills": {"technical": 0.93, "comms": 0.81, "compliance": 0.78, "tags": ["Artificial Intelligence & ML", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_artificial_intelligence_&_ml", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.07, "pitch": 1.06}}, {"id": 31, "name": "Director Jessica", "dept_id": 9, "dept": "Project Management", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [1], "skills": {"technical": 0.85, "comms": 0.86, "compliance": 0.93, "tags": ["Project Management", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_project_management", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.97, "pitch": 1.06}}, {"id": 32, "name": "Lead Robert", "dept_id": 9, "dept": "Project Management", "role": "Team Lead", "tier": "Lead", "reports_to": 31, "connected": [1], "skills": {"technical": 0.96, "comms": 0.82, "compliance": 0.8, "tags": ["Project Management", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.96, "pipelines": ["mcp_toolchain_project_management", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.08, "pitch": 0.92}}, {"id": 33, "name": "Specialist Michael", "dept_id": 9, "dept": "Project Management", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 32, "connected": [1], "skills": {"technical": 0.87, "comms": 0.83, "compliance": 0.83, "tags": ["Project Management", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_project_management", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.1, "pitch": 0.93}}, {"id": 34, "name": "Specialist David", "dept_id": 9, "dept": "Project Management", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 32, "connected": [1], "skills": {"technical": 0.86, "comms": 0.81, "compliance": 0.8, "tags": ["Project Management", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_project_management", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.96, "pitch": 0.91}}, {"id": 35, "name": "Director Linda", "dept_id": 10, "dept": "IT Support & Tech Ops", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [1], "skills": {"technical": 0.84, "comms": 0.91, "compliance": 0.86, "tags": ["IT Support & Tech Ops", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_it_support_&_tech_ops", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.02, "pitch": 0.96}}, {"id": 36, "name": "Lead Daniel", "dept_id": 10, "dept": "IT Support & Tech Ops", "role": "Team Lead", "tier": "Lead", "reports_to": 35, "connected": [1], "skills": {"technical": 0.92, "comms": 0.83, "compliance": 0.82, "tags": ["IT Support & Tech Ops", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_it_support_&_tech_ops", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.07, "pitch": 1.09}}, {"id": 37, "name": "Specialist Robert", "dept_id": 10, "dept": "IT Support & Tech Ops", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 36, "connected": [1], "skills": {"technical": 0.92, "comms": 0.79, "compliance": 0.83, "tags": ["IT Support & Tech Ops", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_it_support_&_tech_ops", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.11, "pitch": 1.11}}, {"id": 38, "name": "Specialist Emily", "dept_id": 10, "dept": "IT Support & Tech Ops", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 36, "connected": [1], "skills": {"technical": 0.91, "comms": 0.88, "compliance": 0.77, "tags": ["IT Support & Tech Ops", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_it_support_&_tech_ops", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.08, "pitch": 0.98}}, {"id": 39, "name": "Director David", "dept_id": 11, "dept": "Research & Development", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [1], "skills": {"technical": 0.81, "comms": 0.98, "compliance": 0.86, "tags": ["Research & Development", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_research_&_development", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.99, "pitch": 1.05}}, {"id": 40, "name": "Lead Jessica", "dept_id": 11, "dept": "Research & Development", "role": "Team Lead", "tier": "Lead", "reports_to": 39, "connected": [1], "skills": {"technical": 0.92, "comms": 0.87, "compliance": 0.87, "tags": ["Research & Development", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_research_&_development", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.14, "pitch": 1.09}}, {"id": 41, "name": "Specialist James", "dept_id": 11, "dept": "Research & Development", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 40, "connected": [1], "skills": {"technical": 0.9, "comms": 0.87, "compliance": 0.75, "tags": ["Research & Development", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_research_&_development", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.13, "pitch": 0.96}}, {"id": 42, "name": "Specialist James", "dept_id": 11, "dept": "Research & Development", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 40, "connected": [1], "skills": {"technical": 0.9, "comms": 0.84, "compliance": 0.83, "tags": ["Research & Development", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_research_&_development", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.04, "pitch": 1.07}}, {"id": 43, "name": "Director Emily", "dept_id": 12, "dept": "Human Resources (HR)", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [1], "skills": {"technical": 0.81, "comms": 0.98, "compliance": 0.88, "tags": ["Human Resources (HR)", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_human_resources_(hr)", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.08, "pitch": 1.1}}, {"id": 44, "name": "Lead Michael", "dept_id": 12, "dept": "Human Resources (HR)", "role": "Team Lead", "tier": "Lead", "reports_to": 43, "connected": [1], "skills": {"technical": 0.9, "comms": 0.86, "compliance": 0.89, "tags": ["Human Resources (HR)", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_human_resources_(hr)", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.01, "pitch": 0.95}}, {"id": 45, "name": "Specialist Michael", "dept_id": 12, "dept": "Human Resources (HR)", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 44, "connected": [1], "skills": {"technical": 0.94, "comms": 0.87, "compliance": 0.8, "tags": ["Human Resources (HR)", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_human_resources_(hr)", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.14, "pitch": 1.13}}, {"id": 46, "name": "Specialist Linda", "dept_id": 12, "dept": "Human Resources (HR)", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 44, "connected": [1], "skills": {"technical": 0.92, "comms": 0.73, "compliance": 0.83, "tags": ["Human Resources (HR)", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_human_resources_(hr)", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.98, "pitch": 1.13}}, {"id": 47, "name": "Director James", "dept_id": 13, "dept": "Finance & Accounts", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [1], "skills": {"technical": 0.81, "comms": 0.9, "compliance": 0.94, "tags": ["Finance & Accounts", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_finance_&_accounts", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.03, "pitch": 1.13}}, {"id": 48, "name": "Lead Linda", "dept_id": 13, "dept": "Finance & Accounts", "role": "Team Lead", "tier": "Lead", "reports_to": 47, "connected": [1], "skills": {"technical": 0.96, "comms": 0.81, "compliance": 0.84, "tags": ["Finance & Accounts", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.96, "pipelines": ["mcp_toolchain_finance_&_accounts", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.07, "pitch": 0.99}}, {"id": 49, "name": "Specialist Jessica", "dept_id": 13, "dept": "Finance & Accounts", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 48, "connected": [1], "skills": {"technical": 0.9, "comms": 0.72, "compliance": 0.84, "tags": ["Finance & Accounts", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_finance_&_accounts", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.03, "pitch": 0.9}}, {"id": 50, "name": "Specialist Sarah", "dept_id": 13, "dept": "Finance & Accounts", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 48, "connected": [1], "skills": {"technical": 0.96, "comms": 0.87, "compliance": 0.77, "tags": ["Finance & Accounts", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.96, "pipelines": ["mcp_toolchain_finance_&_accounts", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.97, "pitch": 1.14}}, {"id": 51, "name": "Director Daniel", "dept_id": 14, "dept": "Marketing", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [1], "skills": {"technical": 0.86, "comms": 0.9, "compliance": 0.86, "tags": ["Marketing", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_marketing", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.14, "pitch": 1.01}}, {"id": 52, "name": "Lead Daniel", "dept_id": 14, "dept": "Marketing", "role": "Team Lead", "tier": "Lead", "reports_to": 51, "connected": [1], "skills": {"technical": 0.89, "comms": 0.88, "compliance": 0.83, "tags": ["Marketing", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_marketing", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.11, "pitch": 0.92}}, {"id": 53, "name": "Specialist Emily", "dept_id": 14, "dept": "Marketing", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 52, "connected": [1], "skills": {"technical": 0.97, "comms": 0.84, "compliance": 0.83, "tags": ["Marketing", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.97, "pipelines": ["mcp_toolchain_marketing", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.09, "pitch": 1.09}}, {"id": 54, "name": "Specialist Sarah", "dept_id": 14, "dept": "Marketing", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 52, "connected": [1], "skills": {"technical": 0.89, "comms": 0.82, "compliance": 0.77, "tags": ["Marketing", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_marketing", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.13, "pitch": 0.99}}, {"id": 55, "name": "Director Linda", "dept_id": 15, "dept": "Sales", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [14, 16, 13], "skills": {"technical": 0.83, "comms": 0.88, "compliance": 0.93, "tags": ["Sales", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_sales", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.12, "pitch": 1.03}}, {"id": 56, "name": "Lead Jessica", "dept_id": 15, "dept": "Sales", "role": "Team Lead", "tier": "Lead", "reports_to": 55, "connected": [14, 16, 13], "skills": {"technical": 0.97, "comms": 0.83, "compliance": 0.83, "tags": ["Sales", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.97, "pipelines": ["mcp_toolchain_sales", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.0, "pitch": 1.03}}, {"id": 57, "name": "Specialist Robert", "dept_id": 15, "dept": "Sales", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 56, "connected": [14, 16, 13], "skills": {"technical": 0.89, "comms": 0.7, "compliance": 0.81, "tags": ["Sales", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_sales", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.13, "pitch": 1.08}}, {"id": 58, "name": "Specialist Robert", "dept_id": 15, "dept": "Sales", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 56, "connected": [14, 16, 13], "skills": {"technical": 0.9, "comms": 0.86, "compliance": 0.76, "tags": ["Sales", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_sales", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.0, "pitch": 1.12}}, {"id": 59, "name": "Director Sarah", "dept_id": 16, "dept": "Business Development", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [1], "skills": {"technical": 0.81, "comms": 0.91, "compliance": 0.9, "tags": ["Business Development", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_business_development", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.0, "pitch": 1.13}}, {"id": 60, "name": "Lead Linda", "dept_id": 16, "dept": "Business Development", "role": "Team Lead", "tier": "Lead", "reports_to": 59, "connected": [1], "skills": {"technical": 0.91, "comms": 0.88, "compliance": 0.85, "tags": ["Business Development", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_business_development", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.09, "pitch": 1.07}}, {"id": 61, "name": "Specialist James", "dept_id": 16, "dept": "Business Development", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 60, "connected": [1], "skills": {"technical": 0.97, "comms": 0.86, "compliance": 0.8, "tags": ["Business Development", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.97, "pipelines": ["mcp_toolchain_business_development", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.95, "pitch": 0.98}}, {"id": 62, "name": "Specialist Alex", "dept_id": 16, "dept": "Business Development", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 60, "connected": [1], "skills": {"technical": 0.94, "comms": 0.82, "compliance": 0.76, "tags": ["Business Development", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_business_development", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.13, "pitch": 1.0}}, {"id": 63, "name": "Director David", "dept_id": 17, "dept": "Customer Support", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [1], "skills": {"technical": 0.84, "comms": 0.87, "compliance": 0.86, "tags": ["Customer Support", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_customer_support", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.03, "pitch": 0.96}}, {"id": 64, "name": "Lead Robert", "dept_id": 17, "dept": "Customer Support", "role": "Team Lead", "tier": "Lead", "reports_to": 63, "connected": [1], "skills": {"technical": 0.94, "comms": 0.88, "compliance": 0.88, "tags": ["Customer Support", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_customer_support", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.08, "pitch": 1.04}}, {"id": 65, "name": "Specialist David", "dept_id": 17, "dept": "Customer Support", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 64, "connected": [1], "skills": {"technical": 0.94, "comms": 0.75, "compliance": 0.78, "tags": ["Customer Support", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_customer_support", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.08, "pitch": 1.12}}, {"id": 66, "name": "Specialist Robert", "dept_id": 17, "dept": "Customer Support", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 64, "connected": [1], "skills": {"technical": 0.87, "comms": 0.77, "compliance": 0.79, "tags": ["Customer Support", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_customer_support", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.01, "pitch": 1.0}}, {"id": 67, "name": "Director Alex", "dept_id": 18, "dept": "Legal & Compliance", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [1], "skills": {"technical": 0.81, "comms": 0.89, "compliance": 0.95, "tags": ["Legal & Compliance", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_legal_&_compliance", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.1, "pitch": 1.04}}, {"id": 68, "name": "Lead Jessica", "dept_id": 18, "dept": "Legal & Compliance", "role": "Team Lead", "tier": "Lead", "reports_to": 67, "connected": [1], "skills": {"technical": 0.97, "comms": 0.86, "compliance": 0.89, "tags": ["Legal & Compliance", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.97, "pipelines": ["mcp_toolchain_legal_&_compliance", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.06, "pitch": 1.14}}, {"id": 69, "name": "Specialist Alex", "dept_id": 18, "dept": "Legal & Compliance", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 68, "connected": [1], "skills": {"technical": 0.87, "comms": 0.8, "compliance": 0.79, "tags": ["Legal & Compliance", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_legal_&_compliance", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.1, "pitch": 1.06}}, {"id": 70, "name": "Specialist Emily", "dept_id": 18, "dept": "Legal & Compliance", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 68, "connected": [1], "skills": {"technical": 0.9, "comms": 0.79, "compliance": 0.78, "tags": ["Legal & Compliance", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_legal_&_compliance", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.14, "pitch": 1.02}}, {"id": 71, "name": "Director Emily", "dept_id": 19, "dept": "Administration", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [1], "skills": {"technical": 0.89, "comms": 0.97, "compliance": 0.92, "tags": ["Administration", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_administration", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.08, "pitch": 1.09}}, {"id": 72, "name": "Lead David", "dept_id": 19, "dept": "Administration", "role": "Team Lead", "tier": "Lead", "reports_to": 71, "connected": [1], "skills": {"technical": 0.88, "comms": 0.9, "compliance": 0.88, "tags": ["Administration", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_administration", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.97, "pitch": 0.93}}, {"id": 73, "name": "Specialist James", "dept_id": 19, "dept": "Administration", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 72, "connected": [1], "skills": {"technical": 0.91, "comms": 0.73, "compliance": 0.78, "tags": ["Administration", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_administration", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.97, "pitch": 0.91}}, {"id": 74, "name": "Specialist Sarah", "dept_id": 19, "dept": "Administration", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 72, "connected": [1], "skills": {"technical": 0.85, "comms": 0.76, "compliance": 0.82, "tags": ["Administration", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_administration", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.11, "pitch": 1.12}}, {"id": 75, "name": "Director Alex", "dept_id": 20, "dept": "Procurement", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [1], "skills": {"technical": 0.9, "comms": 0.87, "compliance": 0.87, "tags": ["Procurement", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_procurement", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 0.97, "pitch": 1.05}}, {"id": 76, "name": "Lead Alex", "dept_id": 20, "dept": "Procurement", "role": "Team Lead", "tier": "Lead", "reports_to": 75, "connected": [1], "skills": {"technical": 0.93, "comms": 0.84, "compliance": 0.83, "tags": ["Procurement", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_procurement", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.01, "pitch": 0.96}}, {"id": 77, "name": "Specialist Jessica", "dept_id": 20, "dept": "Procurement", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 76, "connected": [1], "skills": {"technical": 0.92, "comms": 0.71, "compliance": 0.81, "tags": ["Procurement", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_procurement", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.11, "pitch": 0.92}}, {"id": 78, "name": "Specialist Daniel", "dept_id": 20, "dept": "Procurement", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 76, "connected": [1], "skills": {"technical": 0.89, "comms": 0.77, "compliance": 0.82, "tags": ["Procurement", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_procurement", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.14, "pitch": 0.99}}, {"id": 79, "name": "Director Jessica", "dept_id": 21, "dept": "Public Relations", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [1], "skills": {"technical": 0.86, "comms": 0.95, "compliance": 0.93, "tags": ["Public Relations", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_public_relations", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.0, "pitch": 0.92}}, {"id": 80, "name": "Lead Linda", "dept_id": 21, "dept": "Public Relations", "role": "Team Lead", "tier": "Lead", "reports_to": 79, "connected": [1], "skills": {"technical": 0.96, "comms": 0.85, "compliance": 0.86, "tags": ["Public Relations", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.96, "pipelines": ["mcp_toolchain_public_relations", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.03, "pitch": 0.94}}, {"id": 81, "name": "Specialist Alex", "dept_id": 21, "dept": "Public Relations", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 80, "connected": [1], "skills": {"technical": 0.93, "comms": 0.71, "compliance": 0.82, "tags": ["Public Relations", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_public_relations", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.01, "pitch": 0.94}}, {"id": 82, "name": "Specialist Alex", "dept_id": 21, "dept": "Public Relations", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 80, "connected": [1], "skills": {"technical": 0.89, "comms": 0.8, "compliance": 0.82, "tags": ["Public Relations", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_public_relations", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.06, "pitch": 1.02}}, {"id": 83, "name": "Director Sarah", "dept_id": 22, "dept": "Content & Communications", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [1], "skills": {"technical": 0.92, "comms": 0.9, "compliance": 0.88, "tags": ["Content & Communications", "Department Director / Head", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_content_&_communications", "mcp_toolchain_department_director_/_head", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.02, "pitch": 1.14}}, {"id": 84, "name": "Lead David", "dept_id": 22, "dept": "Content & Communications", "role": "Team Lead", "tier": "Lead", "reports_to": 83, "connected": [1], "skills": {"technical": 0.9, "comms": 0.92, "compliance": 0.86, "tags": ["Content & Communications", "Team Lead", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_content_&_communications", "mcp_toolchain_team_lead", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.01, "pitch": 1.09}}, {"id": 85, "name": "Specialist Linda", "dept_id": 22, "dept": "Content & Communications", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 84, "connected": [1], "skills": {"technical": 0.93, "comms": 0.72, "compliance": 0.75, "tags": ["Content & Communications", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_content_&_communications", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.13, "pitch": 1.15}}, {"id": 86, "name": "Specialist Robert", "dept_id": 22, "dept": "Content & Communications", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 84, "connected": [1], "skills": {"technical": 0.88, "comms": 0.87, "compliance": 0.76, "tags": ["Content & Communications", "Employee / Specialist", "Agile Enterprise Operations"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_content_&_communications", "mcp_toolchain_employee_/_specialist", "mcp_toolchain_agile_enterprise_operations"], "mcp": [], "status": "registered", "voice": {"model": "standard-multilingual-v2", "rate": 1.07, "pitch": 0.97}}, {"id": 87, "name": "Director of Social Media", "dept_id": 23, "dept": "Social Media & Content Production", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [23], "skills": {"technical": 0.94, "comms": 0.98, "compliance": 0.92, "tags": ["Social Media Campaign Strategy", "Viral Algorithms", "Brand Alignment"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_social_media_campaign_strategy", "mcp_toolchain_viral_algorithms", "mcp_toolchain_brand_alignment"], "mcp": ["research_agent_mcp", "instagram_graph_connector", "facebook_marketing_mcp"], "status": "ACTIVE_AUTONOMOUS", "voice": {"model": "standard-multilingual-v2", "rate": 1.1, "pitch": 1.15}}, {"id": 88, "name": "Video Producer Agent", "dept_id": 23, "dept": "Social Media & Content Production", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 87, "connected": [23], "skills": {"technical": 0.94, "comms": 0.81, "compliance": 0.9, "tags": ["Content Creation & Video Generation", "Asset Production Workflow"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_content_creation_&_video_generation", "mcp_toolchain_asset_production_workflow"], "mcp": ["social_media_api_proxy"], "status": "ACTIVE_AUTONOMOUS", "voice": {"model": "standard-multilingual-v2", "rate": 1.05, "pitch": 1.14}}, {"id": 89, "name": "Creative Copywriter Agent", "dept_id": 23, "dept": "Social Media & Content Production", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 87, "connected": [23], "skills": {"technical": 0.9, "comms": 0.8, "compliance": 0.9, "tags": ["Ad Placement, Post Copy & Trend Research", "Asset Production Workflow"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_ad_placement,_post_copy_&_trend_research", "mcp_toolchain_asset_production_workflow"], "mcp": ["social_media_api_proxy"], "status": "ACTIVE_AUTONOMOUS", "voice": {"model": "standard-multilingual-v2", "rate": 1.05, "pitch": 0.95}}, {"id": 90, "name": "Community Moderator Agent", "dept_id": 23, "dept": "Social Media & Content Production", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 87, "connected": [23], "skills": {"technical": 0.91, "comms": 0.82, "compliance": 0.9, "tags": ["Instagram/Facebook Interaction & Live Feed Listening", "Asset Production Workflow"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_instagram/facebook_interaction_&_live_feed_listening", "mcp_toolchain_asset_production_workflow"], "mcp": ["social_media_api_proxy"], "status": "ACTIVE_AUTONOMOUS", "voice": {"model": "standard-multilingual-v2", "rate": 1.05, "pitch": 1.04}}, {"id": 91, "name": "Director of FinTech", "dept_id": 24, "dept": "FinTech", "role": "Department Director / Head", "tier": "Director", "reports_to": 1, "connected": [13, 2], "skills": {"technical": 0.96, "comms": 0.94, "compliance": 0.98, "tags": ["Algorithmic Trading Systems", "DeFi Architecture", "Compliance Protocol"]}, "efficiency": 0.96, "pipelines": ["mcp_toolchain_algorithmic_trading_systems", "mcp_toolchain_defi_architecture", "mcp_toolchain_compliance_protocol"], "mcp": ["mcp_realtime_market_feed", "mcp_ledger_validator"], "status": "ACTIVE_AUTONOMOUS", "voice": {"model": "standard-multilingual-v2", "rate": 1.12, "pitch": 1.05}}, {"id": 92, "name": "Lead FinTech Engineer", "dept_id": 24, "dept": "FinTech", "role": "Team Lead", "tier": "Lead", "reports_to": 91, "connected": [13, 2], "skills": {"technical": 0.95, "comms": 0.88, "compliance": 0.95, "tags": ["Smart Contract Security", "Yield Optimization Models"]}, "efficiency": 0.95, "pipelines": ["mcp_toolchain_smart_contract_security", "mcp_toolchain_yield_optimization_models"], "mcp": ["solidity_compiler_agent"], "status": "ACTIVE_AUTONOMOUS", "voice": {"model": "standard-multilingual-v2", "rate": 1.12, "pitch": 1.05}}, {"id": 93, "name": "Quant Specialist Agent", "dept_id": 24, "dept": "FinTech", "role": "Employee / Specialist", "tier": "Mid", "reports_to": 92, "connected": [13, 2], "skills": {"technical": 0.98, "comms": 0.8, "compliance": 0.9, "tags": ["Quantitative Modeling", "Time-series Forecasting"]}, "efficiency": 0.98, "pipelines": ["mcp_toolchain_quantitative_modeling", "mcp_toolchain_time-series_forecasting"], "mcp": ["numpy_pandas_math_engine"], "status": "ACTIVE_AUTONOMOUS", "voice": {"model": "standard-multilingual-v2", "rate": 1.12, "pitch": 1.05}}], "departments": [{"id": 1, "name": "Executive Management"}, {"id": 2, "name": "Software Development"}, {"id": 3, "name": "UI/UX & Product Design"}, {"id": 4, "name": "Cybersecurity"}, {"id": 5, "name": "Quality Assurance"}, {"id": 6, "name": "DevOps & Cloud Engineering"}, {"id": 7, "name": "Database & Data Engineering"}, {"id": 8, "name": "Artificial Intelligence & ML"}, {"id": 9, "name": "Project Management"}, {"id": 10, "name": "IT Support & Tech Ops"}, {"id": 11, "name": "Research & Development"}, {"id": 12, "name": "Human Resources (HR)"}, {"id": 13, "name": "Finance & Accounts"}, {"id": 14, "name": "Marketing"}, {"id": 15, "name": "Sales"}, {"id": 16, "name": "Business Development"}, {"id": 17, "name": "Customer Support"}, {"id": 18, "name": "Legal & Compliance"}, {"id": 19, "name": "Administration"}, {"id": 20, "name": "Procurement"}, {"id": 21, "name": "Public Relations"}, {"id": 22, "name": "Content & Communications"}, {"id": 23, "name": "Social Media & Content Production"}, {"id": 24, "name": "FinTech"}], "tables": [{"name": "corporate_agents", "rows": 93}, {"name": "corporate_departments", "rows": 24}, {"name": "corporate_roles", "rows": 17}], "events": [], "account": null}</script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const C=400,R=[0,120,180,240],tier=a=>a.tier==='Executive'?0:a.tier==='Director'?1:a.tier==='Lead'?2:3;
+let D,live=false,selD=null,selA=null,H={},P={},first=true,uploadNotice='';
+const pt=(r,t)=>[C+r*Math.cos(t),C+r*Math.sin(t)];
+const hue=id=>H[id]?`hsl(${H[id].h} 80% 66%)`:'var(--core)';
+const code=n=>n.replace(/&|\(.*?\)/g,'').split(/[\s/]+/).filter(Boolean).slice(0,3).map(w=>w[0]).join('').toUpperCase();
+async function load(){
+ const selectedAgentId=selA&&selA.id,selectedDepartment=selD;
+ try{const r=await fetch('/api/v2/snapshot',{cache:'no-store'});if(!r.ok)throw 0;D=await r.json();live=true}
+ catch(e){live=false;D=JSON.parse($('#snap').textContent)}
+ if(!D){$('#src span').textContent='No data source reachable';return}
+ layout();selA=selectedAgentId?D.agents.find(a=>a.id===selectedAgentId)||null:null;selD=selectedDepartment;draw();
+}
+function layout(){
+ const A=D.agents,ds=D.departments.filter(d=>A.some(a=>a.dept_id===d.id&&tier(a)>0)),N=ds.length,sp=2*Math.PI/N;H={};P={};
+ ds.forEach((d,k)=>H[d.id]={k,h:Math.round(k/N*300+12),a0:-Math.PI/2+k*sp,mid:-Math.PI/2+(k+.5)*sp,sp});
+ const ex=A.filter(a=>tier(a)===0);ex.forEach((a,i)=>P[a.id]=[C+(i-(ex.length-1)/2)*38,C]);
+ ds.forEach(d=>[1,2,3].forEach(t=>{const g=A.filter(a=>a.dept_id===d.id&&tier(a)===t);
+  g.forEach((a,j)=>P[a.id]=pt(R[t],H[d.id].mid+(j-(g.length-1)/2)*sp*.3))}));
+}
+function lit(a){const s=selA;if(s)return a.id===s.id||a.dept_id===s.dept_id||s.connected.includes(a.dept_id)||tier(a)===0;
+ return selD==null||a.dept_id===selD||tier(a)===0}
+function draw(){
+ const A=D.agents,dn=Object.fromEntries(D.departments.map(d=>[d.id,d.name])),dirs=A.filter(a=>tier(a)===1),leads=A.filter(a=>tier(a)===2).length,sp=A.filter(a=>tier(a)===3).length;
+ $('#lede').innerHTML=`${A.length} agents, ${Object.keys(H).length} departments. <span>${dirs.length} directors lead ${leads} team leads and ${sp} specialists.</span>`;
+ const s=$('#src');s.className='src'+(live?' live':'');s.lastChild.textContent=live?`Live from ${D.database}`:`Snapshot of ${D.database}`;
+ let h='<g class="'+(first?'draw':'')+'">';
+ A.forEach(a=>{const p=P[a.reports_to],q=P[a.id];if(!p||!q)return;const dx=q[0]-p[0],dy=q[1]-p[1],m=[(p[0]+q[0])/2-dy*.1,(p[1]+q[1])/2+dx*.1],on=lit(a);
+  h+=`<path class="e" pathLength="1" d="M${p[0]} ${p[1]}Q${m[0]} ${m[1]} ${q[0]} ${q[1]}" stroke="${hue(a.dept_id)}" stroke-width="${tier(a)===1?1.4:1}" opacity="${on?(selA||selD!=null?.9:.42):.05}"/>`});
+ h+='</g>';
+ if(selA)selA.connected.forEach(id=>{const t=dirs.find(d=>d.dept_id===id),p=P[selA.id];if(!t||!p)return;const q=P[t.id];
+  h+=`<path class="e" d="M${p[0]} ${p[1]}Q${C} ${C} ${q[0]} ${q[1]}" stroke="#fff" stroke-width="1" stroke-dasharray="3 5" opacity=".7"/>`});
+ Object.entries(H).forEach(([id,o])=>{const g=.03,[x0,y0]=pt(262,o.a0+g),[x1,y1]=pt(262,o.a0+o.sp-g),[tx,ty]=pt(286,o.mid),on=selD==null&&!selA||selD==id||(selA&&(selA.dept_id==id||selA.connected.includes(+id)));
+  h+=`<g class="sec" data-d="${id}" tabindex="0" role="button" aria-label="${esc(dn[id])}" opacity="${on?1:.3}"><title>${esc(dn[id])}</title><path d="M${x0} ${y0}A262 262 0 0 1 ${x1} ${y1}" fill="none" stroke="${hue(+id)}" stroke-width="4" stroke-linecap="round"/><text x="${tx}" y="${ty+4}">${code(dn[id])}</text></g>`});
+ A.forEach(a=>{const [x,y]=P[a.id],r=[11,8.5,6,4.2][tier(a)],on=lit(a);
+  h+=`<g class="nd" data-id="${a.id}" tabindex="0" role="button" aria-label="${esc(a.name)}, ${esc(a.role)}" opacity="${on?1:.12}"><title>${esc(a.name)} · ${esc(a.dept)}</title>${selA&&selA.id===a.id?`<circle cx="${x}" cy="${y}" r="${r+7}" fill="none" stroke="#fff" stroke-opacity=".7"/>`:''}<circle cx="${x}" cy="${y}" r="${r}" fill="${hue(a.dept_id)}"${tier(a)===0?' filter="url(#gl)"':''}/></g>`});
+ $('#map').innerHTML=`<defs><filter id="gl" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`+h;
+ first=false;
+ document.querySelectorAll('.sec').forEach(g=>{const f=()=>pickD(+g.dataset.d);g.onclick=f;g.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}}});
+ document.querySelectorAll('.nd').forEach(g=>{const f=()=>pickA(+g.dataset.id);g.onclick=f;g.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}}});
+ const cnt={};A.forEach(a=>cnt[a.dept_id]=(cnt[a.dept_id]||0)+1);
+ $('#idx').innerHTML=D.departments.map(d=>`<button class="d" style="--c:${hue(d.id)}" data-d="${d.id}" aria-pressed="${selD===d.id}"><span>${esc(d.name)}</span><span>${cnt[d.id]||0}</span></button>`).join('');
+ document.querySelectorAll('.d').forEach(b=>b.onclick=()=>pickD(+b.dataset.d));
+ const ev=D.events&&D.events[0];
+ $('#foot').innerHTML=`<span><b>Reading</b> ${D.tables.length} tables in ${esc(D.database)}</span>`+D.tables.filter(t=>t.rows).map(t=>`<span>${esc(t.name.replace('corporate_',''))} <span>${t.rows}</span></span>`).join('')+
+  `<span class="none" style="margin-left:auto">${ev?esc(ev.text):'No board meetings, ledger entries or audits recorded yet'}</span>`;
+ sheet();
+}
+function pickD(id){selA=null;selD=selD===id?null:id;uploadNotice='';draw()}
+function pickA(id){selA=D.agents.find(a=>a.id===id);selD=null;uploadNotice='';draw()}
+function sheet(){
+ const el=$('#sheet'),a=selA;el.classList.toggle('on',!!a);if(!a)return;
+ const A=D.agents,boss=A.find(x=>x.id===a.reports_to),dn=Object.fromEntries(D.departments.map(d=>[d.id,d.name])),team=A.filter(x=>x.reports_to===a.id).length,c=hue(a.dept_id);
+ const linkedBot=(D.runtime_bots||[]).find(bot=>bot.id===a.runtime_bot_id);
+ const sc=(l,v)=>`<div class="sc"><span>${l}</span><u style="--c:${c};--v:${Math.max(0,Math.min(1,((v||0)-.7)/.3))*100}%"><i></i></u><em>${v==null?'–':Math.round(v*100)}</em></div>`;
+ el.style.setProperty('--c',c);
+ el.innerHTML=`<button class="x" id="cl" aria-label="Close">×</button><div class="sub">${esc(a.dept)}</div><h2 class="who">${esc(a.name)}</h2><div class="sub">${esc(a.role)}</div>
+ <div class="sec2"><b>Scores, 70 to 100</b>${sc('Technical',a.skills.technical)}${sc('Communication',a.skills.comms)}${sc('Compliance',a.skills.compliance)}${sc('Efficiency',a.efficiency)}</div>
+ <div class="sec2"><b>Reports to</b>${boss?`<button class="chip l" style="--c:${hue(boss.dept_id)}" data-a="${boss.id}">${esc(boss.name)}</button>`:'<span class="none">Top of the hierarchy</span>'}${team?`<span class="sub"> · ${team} direct report${team>1?'s':''}</span>`:''}</div>
+ <div class="sec2"><b>Works with</b>${a.connected.length?a.connected.map(i=>`<button class="chip l" style="--c:${hue(i)}" data-d="${i}">${esc(dn[i]||i)}</button>`).join(''):'<span class="none">No cross-department links</span>'}</div>
+ <div class="sec2"><b>Skills</b>${(a.skills.tags||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>
+ <div class="sec2"><b>MCP tools</b>${a.mcp.length?a.mcp.map(t=>`<span class="chip">${esc(t)}</span>`).join(''):'<span class="none">None assigned yet</span>'}</div>
+ <div class="sec2"><b>Agent capability file</b><p class="upload-note">Upload JSON to update this agent’s scores, skills, and MCP tool names. This records metadata only; it does not connect or execute MCP services.</p><div class="upload-actions"><button class="template-button" id="download-template" type="button">Download JSON template</button><label class="upload-button" for="capability-file">Choose JSON file</label><input id="capability-file" type="file" accept=".json,application/json" hidden></div><p class="upload-state" id="upload-state" aria-live="polite">${esc(uploadNotice)}</p></div>
+ <div class="sec2"><b>Runtime bot link</b><select class="runtime-select" id="runtime-select" aria-label="Linked runtime bot"><option value="">Not linked to an execution bot</option>${(D.runtime_bots||[]).map(bot=>`<option value="${bot.id}" ${bot.id===a.runtime_bot_id?'selected':''}>${esc(bot.display_name)} · ${esc(bot.department)}</option>`).join('')}</select><p class="upload-note" id="runtime-state">${linkedBot?`Linked to ${esc(linkedBot.display_name)}. This relationship does not enable execution.`:'Link this directory record to a bot in the app database.'}</p></div>
+ <div class="sec2 sub">Voice ${esc(a.voice.model||'–')}, rate ${a.voice.rate??'–'}, pitch ${a.voice.pitch??'–'}</div>`;
+ $('#cl').onclick=()=>{selA=null;draw()};
+ el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>pickA(+b.dataset.a));
+ el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>pickD(+b.dataset.d));
+ $('#download-template').onclick=()=>downloadCapabilityTemplate(a);
+ $('#capability-file').onchange=event=>uploadCapabilities(a,event.target.files[0]);
+ $('#runtime-select').onchange=event=>linkRuntimeBot(a,event.target.value);
+}
+function downloadCapabilityTemplate(agent){
+ const payload={agent_id:agent.id,skills:{technical:agent.skills.technical??0,comms:agent.skills.comms??0,compliance:agent.skills.compliance??0,tags:agent.skills.tags||[]},mcp:agent.mcp||[]};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'})),link=document.createElement('a');
+ link.href=url;link.download=`agent-${agent.id}-capabilities.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function uploadCapabilities(agent,file){
+ if(!file)return;
+ const state=$('#upload-state');
+ try{
+  if(file.size>262144)throw new Error('JSON files must be 256 KB or smaller.');
+  const payload=JSON.parse(await file.text());
+  if(payload.agent_id!=null&&Number(payload.agent_id)!==agent.id)throw new Error('This template belongs to a different agent.');
+  if(!payload.skills&&!Array.isArray(payload.mcp))throw new Error('Include a skills object, an mcp array, or both.');
+  const response=await fetch(`/api/v2/agents/${agent.id}/capabilities`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(!response.ok){const result=await response.json();throw new Error(result.detail||`Upload failed (${response.status}).`)}
+  uploadNotice='Capabilities saved to the shared database.';
+  await load();
+ }catch(error){state.textContent=error.message}
+}
+async function linkRuntimeBot(agent,botId){
+ const state=$('#runtime-state');
+ try{
+  const response=await fetch(`/api/v2/agents/${agent.id}/runtime-link`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({bot_id:botId?Number(botId):null})});
+  if(!response.ok){const result=await response.json();throw new Error(result.detail||`Link failed (${response.status}).`)}
+  uploadNotice='Runtime bot link saved.';
+  await load();
+ }catch(error){state.textContent=error.message}
+}
+const q=$('#q'),hits=$('#hits');
+q.oninput=()=>{const v=q.value.trim().toLowerCase();if(!v){hits.hidden=true;return}
+ const m=D.agents.filter(a=>(a.name+' '+a.role+' '+a.dept).toLowerCase().includes(v)).slice(0,6);
+ hits.hidden=false;hits.innerHTML=m.length?m.map(a=>`<li><button data-a="${a.id}">${esc(a.name)}<small>${esc(a.dept)}</small></button></li>`).join(''):'<li class="none" style="padding:8px">No agent matches that</li>';
+ hits.querySelectorAll('button').forEach(b=>b.onclick=()=>{pickA(+b.dataset.a);q.value='';hits.hidden=true})};
+q.onkeydown=e=>{if(e.key==='Enter'){const b=hits.querySelector('button');if(b)b.click()}if(e.key==='Escape'){q.value='';hits.hidden=true;q.blur()}};
+addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}if(e.key==='Escape'&&selA){selA=null;draw()}});
+load();setInterval(()=>{if(live){const a=selA&&selA.id,d=selD;load().then(()=>{if(a)selA=D.agents.find(x=>x.id===a);selD=d;draw()})}},20000);
+</script>
 </body>
 </html>

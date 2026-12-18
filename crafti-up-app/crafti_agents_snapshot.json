@@ -1,0 +1,3433 @@
+{
+  "generated_at": "2026-12-18T21:38:52.748100+00:00",
+  "database": "crafti_agents.db",
+  "agents": [
+    {
+      "id": 1,
+      "name": "CEO Elena",
+      "dept_id": 1,
+      "dept": "Executive Management",
+      "role": "Chief Executive Officer (CEO)",
+      "tier": "Executive",
+      "reports_to": null,
+      "connected": [],
+      "skills": {
+        "technical": 0.94,
+        "comms": 0.99,
+        "compliance": 0.92,
+        "tags": [
+          "Executive Management",
+          "Chief Executive Officer (CEO)",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_executive_management",
+        "mcp_toolchain_chief_executive_officer_(ceo)",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.11,
+        "pitch": 1.0
+      }
+    },
+    {
+      "id": 2,
+      "name": "Founder Yawar",
+      "dept_id": 1,
+      "dept": "Executive Management",
+      "role": "Founder / Owner",
+      "tier": "Executive",
+      "reports_to": 1,
+      "connected": [],
+      "skills": {
+        "technical": 0.85,
+        "comms": 0.94,
+        "compliance": 0.93,
+        "tags": [
+          "Executive Management",
+          "Founder / Owner",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_executive_management",
+        "mcp_toolchain_founder_/_owner",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.05,
+        "pitch": 0.93
+      }
+    },
+    {
+      "id": 3,
+      "name": "Director Michael",
+      "dept_id": 2,
+      "dept": "Software Development",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        3,
+        5,
+        7,
+        6
+      ],
+      "skills": {
+        "technical": 0.87,
+        "comms": 0.86,
+        "compliance": 0.86,
+        "tags": [
+          "Software Development",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_software_development",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.09,
+        "pitch": 1.04
+      }
+    },
+    {
+      "id": 4,
+      "name": "Lead James",
+      "dept_id": 2,
+      "dept": "Software Development",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 3,
+      "connected": [
+        3,
+        5,
+        7,
+        6
+      ],
+      "skills": {
+        "technical": 0.95,
+        "comms": 0.91,
+        "compliance": 0.9,
+        "tags": [
+          "Software Development",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_software_development",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.96,
+        "pitch": 0.99
+      }
+    },
+    {
+      "id": 5,
+      "name": "Specialist Emily",
+      "dept_id": 2,
+      "dept": "Software Development",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 4,
+      "connected": [
+        3,
+        5,
+        7,
+        6
+      ],
+      "skills": {
+        "technical": 0.91,
+        "comms": 0.72,
+        "compliance": 0.81,
+        "tags": [
+          "Software Development",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_software_development",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.98,
+        "pitch": 1.07
+      }
+    },
+    {
+      "id": 6,
+      "name": "Specialist Linda",
+      "dept_id": 2,
+      "dept": "Software Development",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 4,
+      "connected": [
+        3,
+        5,
+        7,
+        6
+      ],
+      "skills": {
+        "technical": 0.9,
+        "comms": 0.75,
+        "compliance": 0.79,
+        "tags": [
+          "Software Development",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_software_development",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.95,
+        "pitch": 1.09
+      }
+    },
+    {
+      "id": 7,
+      "name": "Director Jessica",
+      "dept_id": 3,
+      "dept": "UI/UX & Product Design",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        2,
+        14
+      ],
+      "skills": {
+        "technical": 0.82,
+        "comms": 0.85,
+        "compliance": 0.91,
+        "tags": [
+          "UI/UX & Product Design",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_ui/ux_&_product_design",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.11,
+        "pitch": 1.02
+      }
+    },
+    {
+      "id": 8,
+      "name": "Lead David",
+      "dept_id": 3,
+      "dept": "UI/UX & Product Design",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 7,
+      "connected": [
+        2,
+        14
+      ],
+      "skills": {
+        "technical": 0.97,
+        "comms": 0.89,
+        "compliance": 0.82,
+        "tags": [
+          "UI/UX & Product Design",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.97,
+      "pipelines": [
+        "mcp_toolchain_ui/ux_&_product_design",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.97,
+        "pitch": 0.99
+      }
+    },
+    {
+      "id": 9,
+      "name": "Specialist Linda",
+      "dept_id": 3,
+      "dept": "UI/UX & Product Design",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 8,
+      "connected": [
+        2,
+        14
+      ],
+      "skills": {
+        "technical": 0.95,
+        "comms": 0.86,
+        "compliance": 0.77,
+        "tags": [
+          "UI/UX & Product Design",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_ui/ux_&_product_design",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.09,
+        "pitch": 1.0
+      }
+    },
+    {
+      "id": 10,
+      "name": "Specialist Emily",
+      "dept_id": 3,
+      "dept": "UI/UX & Product Design",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 8,
+      "connected": [
+        2,
+        14
+      ],
+      "skills": {
+        "technical": 0.92,
+        "comms": 0.71,
+        "compliance": 0.76,
+        "tags": [
+          "UI/UX & Product Design",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_ui/ux_&_product_design",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.14,
+        "pitch": 1.04
+      }
+    },
+    {
+      "id": 11,
+      "name": "Director Sarah",
+      "dept_id": 4,
+      "dept": "Cybersecurity",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        6,
+        2,
+        18
+      ],
+      "skills": {
+        "technical": 0.87,
+        "comms": 0.87,
+        "compliance": 0.9,
+        "tags": [
+          "Cybersecurity",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_cybersecurity",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.12,
+        "pitch": 1.08
+      }
+    },
+    {
+      "id": 12,
+      "name": "Lead David",
+      "dept_id": 4,
+      "dept": "Cybersecurity",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 11,
+      "connected": [
+        6,
+        2,
+        18
+      ],
+      "skills": {
+        "technical": 0.92,
+        "comms": 0.83,
+        "compliance": 0.82,
+        "tags": [
+          "Cybersecurity",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_cybersecurity",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.96,
+        "pitch": 0.96
+      }
+    },
+    {
+      "id": 13,
+      "name": "Specialist Daniel",
+      "dept_id": 4,
+      "dept": "Cybersecurity",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 12,
+      "connected": [
+        6,
+        2,
+        18
+      ],
+      "skills": {
+        "technical": 0.94,
+        "comms": 0.74,
+        "compliance": 0.77,
+        "tags": [
+          "Cybersecurity",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_cybersecurity",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.05,
+        "pitch": 0.98
+      }
+    },
+    {
+      "id": 14,
+      "name": "Specialist Michael",
+      "dept_id": 4,
+      "dept": "Cybersecurity",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 12,
+      "connected": [
+        6,
+        2,
+        18
+      ],
+      "skills": {
+        "technical": 0.98,
+        "comms": 0.79,
+        "compliance": 0.76,
+        "tags": [
+          "Cybersecurity",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.98,
+      "pipelines": [
+        "mcp_toolchain_cybersecurity",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.1,
+        "pitch": 1.13
+      }
+    },
+    {
+      "id": 15,
+      "name": "Director David",
+      "dept_id": 5,
+      "dept": "Quality Assurance",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        2
+      ],
+      "skills": {
+        "technical": 0.88,
+        "comms": 0.97,
+        "compliance": 0.94,
+        "tags": [
+          "Quality Assurance",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_quality_assurance",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.03,
+        "pitch": 0.93
+      }
+    },
+    {
+      "id": 16,
+      "name": "Lead David",
+      "dept_id": 5,
+      "dept": "Quality Assurance",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 15,
+      "connected": [
+        2
+      ],
+      "skills": {
+        "technical": 0.96,
+        "comms": 0.91,
+        "compliance": 0.83,
+        "tags": [
+          "Quality Assurance",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.96,
+      "pipelines": [
+        "mcp_toolchain_quality_assurance",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.13,
+        "pitch": 0.93
+      }
+    },
+    {
+      "id": 17,
+      "name": "Specialist Sarah",
+      "dept_id": 5,
+      "dept": "Quality Assurance",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 16,
+      "connected": [
+        2
+      ],
+      "skills": {
+        "technical": 0.86,
+        "comms": 0.87,
+        "compliance": 0.75,
+        "tags": [
+          "Quality Assurance",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_quality_assurance",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.12,
+        "pitch": 1.03
+      }
+    },
+    {
+      "id": 18,
+      "name": "Specialist Emily",
+      "dept_id": 5,
+      "dept": "Quality Assurance",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 16,
+      "connected": [
+        2
+      ],
+      "skills": {
+        "technical": 0.91,
+        "comms": 0.79,
+        "compliance": 0.84,
+        "tags": [
+          "Quality Assurance",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_quality_assurance",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.02,
+        "pitch": 1.07
+      }
+    },
+    {
+      "id": 19,
+      "name": "Director Alex",
+      "dept_id": 6,
+      "dept": "DevOps & Cloud Engineering",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        4,
+        2,
+        10
+      ],
+      "skills": {
+        "technical": 0.83,
+        "comms": 0.92,
+        "compliance": 0.88,
+        "tags": [
+          "DevOps & Cloud Engineering",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_devops_&_cloud_engineering",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.96,
+        "pitch": 0.96
+      }
+    },
+    {
+      "id": 20,
+      "name": "Lead Michael",
+      "dept_id": 6,
+      "dept": "DevOps & Cloud Engineering",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 19,
+      "connected": [
+        4,
+        2,
+        10
+      ],
+      "skills": {
+        "technical": 0.97,
+        "comms": 0.85,
+        "compliance": 0.86,
+        "tags": [
+          "DevOps & Cloud Engineering",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.97,
+      "pipelines": [
+        "mcp_toolchain_devops_&_cloud_engineering",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.04,
+        "pitch": 0.96
+      }
+    },
+    {
+      "id": 21,
+      "name": "Specialist Daniel",
+      "dept_id": 6,
+      "dept": "DevOps & Cloud Engineering",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 20,
+      "connected": [
+        4,
+        2,
+        10
+      ],
+      "skills": {
+        "technical": 0.88,
+        "comms": 0.82,
+        "compliance": 0.81,
+        "tags": [
+          "DevOps & Cloud Engineering",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_devops_&_cloud_engineering",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.05,
+        "pitch": 1.09
+      }
+    },
+    {
+      "id": 22,
+      "name": "Specialist Michael",
+      "dept_id": 6,
+      "dept": "DevOps & Cloud Engineering",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 20,
+      "connected": [
+        4,
+        2,
+        10
+      ],
+      "skills": {
+        "technical": 0.87,
+        "comms": 0.82,
+        "compliance": 0.84,
+        "tags": [
+          "DevOps & Cloud Engineering",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_devops_&_cloud_engineering",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.04,
+        "pitch": 0.99
+      }
+    },
+    {
+      "id": 23,
+      "name": "Director Jessica",
+      "dept_id": 7,
+      "dept": "Database & Data Engineering",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        2,
+        8
+      ],
+      "skills": {
+        "technical": 0.82,
+        "comms": 0.97,
+        "compliance": 0.9,
+        "tags": [
+          "Database & Data Engineering",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_database_&_data_engineering",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.12,
+        "pitch": 0.95
+      }
+    },
+    {
+      "id": 24,
+      "name": "Lead David",
+      "dept_id": 7,
+      "dept": "Database & Data Engineering",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 23,
+      "connected": [
+        2,
+        8
+      ],
+      "skills": {
+        "technical": 0.93,
+        "comms": 0.88,
+        "compliance": 0.9,
+        "tags": [
+          "Database & Data Engineering",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_database_&_data_engineering",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.04,
+        "pitch": 1.14
+      }
+    },
+    {
+      "id": 25,
+      "name": "Specialist James",
+      "dept_id": 7,
+      "dept": "Database & Data Engineering",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 24,
+      "connected": [
+        2,
+        8
+      ],
+      "skills": {
+        "technical": 0.95,
+        "comms": 0.87,
+        "compliance": 0.79,
+        "tags": [
+          "Database & Data Engineering",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_database_&_data_engineering",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.05,
+        "pitch": 1.05
+      }
+    },
+    {
+      "id": 26,
+      "name": "Specialist Emily",
+      "dept_id": 7,
+      "dept": "Database & Data Engineering",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 24,
+      "connected": [
+        2,
+        8
+      ],
+      "skills": {
+        "technical": 0.92,
+        "comms": 0.87,
+        "compliance": 0.79,
+        "tags": [
+          "Database & Data Engineering",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_database_&_data_engineering",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.07,
+        "pitch": 0.98
+      }
+    },
+    {
+      "id": 27,
+      "name": "Director Jessica",
+      "dept_id": 8,
+      "dept": "Artificial Intelligence & ML",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        7,
+        2,
+        11
+      ],
+      "skills": {
+        "technical": 0.86,
+        "comms": 0.92,
+        "compliance": 0.87,
+        "tags": [
+          "Artificial Intelligence & ML",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_artificial_intelligence_&_ml",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.06,
+        "pitch": 1.15
+      }
+    },
+    {
+      "id": 28,
+      "name": "Lead Linda",
+      "dept_id": 8,
+      "dept": "Artificial Intelligence & ML",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 27,
+      "connected": [
+        7,
+        2,
+        11
+      ],
+      "skills": {
+        "technical": 0.96,
+        "comms": 0.9,
+        "compliance": 0.81,
+        "tags": [
+          "Artificial Intelligence & ML",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.96,
+      "pipelines": [
+        "mcp_toolchain_artificial_intelligence_&_ml",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.99,
+        "pitch": 1.08
+      }
+    },
+    {
+      "id": 29,
+      "name": "Specialist Emily",
+      "dept_id": 8,
+      "dept": "Artificial Intelligence & ML",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 28,
+      "connected": [
+        7,
+        2,
+        11
+      ],
+      "skills": {
+        "technical": 0.95,
+        "comms": 0.86,
+        "compliance": 0.81,
+        "tags": [
+          "Artificial Intelligence & ML",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_artificial_intelligence_&_ml",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.05,
+        "pitch": 1.12
+      }
+    },
+    {
+      "id": 30,
+      "name": "Specialist Daniel",
+      "dept_id": 8,
+      "dept": "Artificial Intelligence & ML",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 28,
+      "connected": [
+        7,
+        2,
+        11
+      ],
+      "skills": {
+        "technical": 0.93,
+        "comms": 0.81,
+        "compliance": 0.78,
+        "tags": [
+          "Artificial Intelligence & ML",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_artificial_intelligence_&_ml",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.07,
+        "pitch": 1.06
+      }
+    },
+    {
+      "id": 31,
+      "name": "Director Jessica",
+      "dept_id": 9,
+      "dept": "Project Management",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.85,
+        "comms": 0.86,
+        "compliance": 0.93,
+        "tags": [
+          "Project Management",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_project_management",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.97,
+        "pitch": 1.06
+      }
+    },
+    {
+      "id": 32,
+      "name": "Lead Robert",
+      "dept_id": 9,
+      "dept": "Project Management",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 31,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.96,
+        "comms": 0.82,
+        "compliance": 0.8,
+        "tags": [
+          "Project Management",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.96,
+      "pipelines": [
+        "mcp_toolchain_project_management",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.08,
+        "pitch": 0.92
+      }
+    },
+    {
+      "id": 33,
+      "name": "Specialist Michael",
+      "dept_id": 9,
+      "dept": "Project Management",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 32,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.87,
+        "comms": 0.83,
+        "compliance": 0.83,
+        "tags": [
+          "Project Management",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_project_management",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.1,
+        "pitch": 0.93
+      }
+    },
+    {
+      "id": 34,
+      "name": "Specialist David",
+      "dept_id": 9,
+      "dept": "Project Management",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 32,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.86,
+        "comms": 0.81,
+        "compliance": 0.8,
+        "tags": [
+          "Project Management",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_project_management",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.96,
+        "pitch": 0.91
+      }
+    },
+    {
+      "id": 35,
+      "name": "Director Linda",
+      "dept_id": 10,
+      "dept": "IT Support & Tech Ops",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.84,
+        "comms": 0.91,
+        "compliance": 0.86,
+        "tags": [
+          "IT Support & Tech Ops",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_it_support_&_tech_ops",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.02,
+        "pitch": 0.96
+      }
+    },
+    {
+      "id": 36,
+      "name": "Lead Daniel",
+      "dept_id": 10,
+      "dept": "IT Support & Tech Ops",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 35,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.92,
+        "comms": 0.83,
+        "compliance": 0.82,
+        "tags": [
+          "IT Support & Tech Ops",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_it_support_&_tech_ops",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.07,
+        "pitch": 1.09
+      }
+    },
+    {
+      "id": 37,
+      "name": "Specialist Robert",
+      "dept_id": 10,
+      "dept": "IT Support & Tech Ops",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 36,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.92,
+        "comms": 0.79,
+        "compliance": 0.83,
+        "tags": [
+          "IT Support & Tech Ops",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_it_support_&_tech_ops",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.11,
+        "pitch": 1.11
+      }
+    },
+    {
+      "id": 38,
+      "name": "Specialist Emily",
+      "dept_id": 10,
+      "dept": "IT Support & Tech Ops",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 36,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.91,
+        "comms": 0.88,
+        "compliance": 0.77,
+        "tags": [
+          "IT Support & Tech Ops",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_it_support_&_tech_ops",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.08,
+        "pitch": 0.98
+      }
+    },
+    {
+      "id": 39,
+      "name": "Director David",
+      "dept_id": 11,
+      "dept": "Research & Development",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.81,
+        "comms": 0.98,
+        "compliance": 0.86,
+        "tags": [
+          "Research & Development",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_research_&_development",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.99,
+        "pitch": 1.05
+      }
+    },
+    {
+      "id": 40,
+      "name": "Lead Jessica",
+      "dept_id": 11,
+      "dept": "Research & Development",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 39,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.92,
+        "comms": 0.87,
+        "compliance": 0.87,
+        "tags": [
+          "Research & Development",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_research_&_development",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.14,
+        "pitch": 1.09
+      }
+    },
+    {
+      "id": 41,
+      "name": "Specialist James",
+      "dept_id": 11,
+      "dept": "Research & Development",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 40,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.9,
+        "comms": 0.87,
+        "compliance": 0.75,
+        "tags": [
+          "Research & Development",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_research_&_development",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.13,
+        "pitch": 0.96
+      }
+    },
+    {
+      "id": 42,
+      "name": "Specialist James",
+      "dept_id": 11,
+      "dept": "Research & Development",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 40,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.9,
+        "comms": 0.84,
+        "compliance": 0.83,
+        "tags": [
+          "Research & Development",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_research_&_development",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.04,
+        "pitch": 1.07
+      }
+    },
+    {
+      "id": 43,
+      "name": "Director Emily",
+      "dept_id": 12,
+      "dept": "Human Resources (HR)",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.81,
+        "comms": 0.98,
+        "compliance": 0.88,
+        "tags": [
+          "Human Resources (HR)",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_human_resources_(hr)",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.08,
+        "pitch": 1.1
+      }
+    },
+    {
+      "id": 44,
+      "name": "Lead Michael",
+      "dept_id": 12,
+      "dept": "Human Resources (HR)",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 43,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.9,
+        "comms": 0.86,
+        "compliance": 0.89,
+        "tags": [
+          "Human Resources (HR)",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_human_resources_(hr)",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.01,
+        "pitch": 0.95
+      }
+    },
+    {
+      "id": 45,
+      "name": "Specialist Michael",
+      "dept_id": 12,
+      "dept": "Human Resources (HR)",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 44,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.94,
+        "comms": 0.87,
+        "compliance": 0.8,
+        "tags": [
+          "Human Resources (HR)",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_human_resources_(hr)",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.14,
+        "pitch": 1.13
+      }
+    },
+    {
+      "id": 46,
+      "name": "Specialist Linda",
+      "dept_id": 12,
+      "dept": "Human Resources (HR)",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 44,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.92,
+        "comms": 0.73,
+        "compliance": 0.83,
+        "tags": [
+          "Human Resources (HR)",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_human_resources_(hr)",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.98,
+        "pitch": 1.13
+      }
+    },
+    {
+      "id": 47,
+      "name": "Director James",
+      "dept_id": 13,
+      "dept": "Finance & Accounts",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.81,
+        "comms": 0.9,
+        "compliance": 0.94,
+        "tags": [
+          "Finance & Accounts",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_finance_&_accounts",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.03,
+        "pitch": 1.13
+      }
+    },
+    {
+      "id": 48,
+      "name": "Lead Linda",
+      "dept_id": 13,
+      "dept": "Finance & Accounts",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 47,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.96,
+        "comms": 0.81,
+        "compliance": 0.84,
+        "tags": [
+          "Finance & Accounts",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.96,
+      "pipelines": [
+        "mcp_toolchain_finance_&_accounts",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.07,
+        "pitch": 0.99
+      }
+    },
+    {
+      "id": 49,
+      "name": "Specialist Jessica",
+      "dept_id": 13,
+      "dept": "Finance & Accounts",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 48,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.9,
+        "comms": 0.72,
+        "compliance": 0.84,
+        "tags": [
+          "Finance & Accounts",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_finance_&_accounts",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.03,
+        "pitch": 0.9
+      }
+    },
+    {
+      "id": 50,
+      "name": "Specialist Sarah",
+      "dept_id": 13,
+      "dept": "Finance & Accounts",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 48,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.96,
+        "comms": 0.87,
+        "compliance": 0.77,
+        "tags": [
+          "Finance & Accounts",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.96,
+      "pipelines": [
+        "mcp_toolchain_finance_&_accounts",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.97,
+        "pitch": 1.14
+      }
+    },
+    {
+      "id": 51,
+      "name": "Director Daniel",
+      "dept_id": 14,
+      "dept": "Marketing",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.86,
+        "comms": 0.9,
+        "compliance": 0.86,
+        "tags": [
+          "Marketing",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_marketing",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.14,
+        "pitch": 1.01
+      }
+    },
+    {
+      "id": 52,
+      "name": "Lead Daniel",
+      "dept_id": 14,
+      "dept": "Marketing",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 51,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.89,
+        "comms": 0.88,
+        "compliance": 0.83,
+        "tags": [
+          "Marketing",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_marketing",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.11,
+        "pitch": 0.92
+      }
+    },
+    {
+      "id": 53,
+      "name": "Specialist Emily",
+      "dept_id": 14,
+      "dept": "Marketing",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 52,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.97,
+        "comms": 0.84,
+        "compliance": 0.83,
+        "tags": [
+          "Marketing",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.97,
+      "pipelines": [
+        "mcp_toolchain_marketing",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.09,
+        "pitch": 1.09
+      }
+    },
+    {
+      "id": 54,
+      "name": "Specialist Sarah",
+      "dept_id": 14,
+      "dept": "Marketing",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 52,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.89,
+        "comms": 0.82,
+        "compliance": 0.77,
+        "tags": [
+          "Marketing",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_marketing",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.13,
+        "pitch": 0.99
+      }
+    },
+    {
+      "id": 55,
+      "name": "Director Linda",
+      "dept_id": 15,
+      "dept": "Sales",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        14,
+        16,
+        13
+      ],
+      "skills": {
+        "technical": 0.83,
+        "comms": 0.88,
+        "compliance": 0.93,
+        "tags": [
+          "Sales",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_sales",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.12,
+        "pitch": 1.03
+      }
+    },
+    {
+      "id": 56,
+      "name": "Lead Jessica",
+      "dept_id": 15,
+      "dept": "Sales",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 55,
+      "connected": [
+        14,
+        16,
+        13
+      ],
+      "skills": {
+        "technical": 0.97,
+        "comms": 0.83,
+        "compliance": 0.83,
+        "tags": [
+          "Sales",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.97,
+      "pipelines": [
+        "mcp_toolchain_sales",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.0,
+        "pitch": 1.03
+      }
+    },
+    {
+      "id": 57,
+      "name": "Specialist Robert",
+      "dept_id": 15,
+      "dept": "Sales",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 56,
+      "connected": [
+        14,
+        16,
+        13
+      ],
+      "skills": {
+        "technical": 0.89,
+        "comms": 0.7,
+        "compliance": 0.81,
+        "tags": [
+          "Sales",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_sales",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.13,
+        "pitch": 1.08
+      }
+    },
+    {
+      "id": 58,
+      "name": "Specialist Robert",
+      "dept_id": 15,
+      "dept": "Sales",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 56,
+      "connected": [
+        14,
+        16,
+        13
+      ],
+      "skills": {
+        "technical": 0.9,
+        "comms": 0.86,
+        "compliance": 0.76,
+        "tags": [
+          "Sales",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_sales",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.0,
+        "pitch": 1.12
+      }
+    },
+    {
+      "id": 59,
+      "name": "Director Sarah",
+      "dept_id": 16,
+      "dept": "Business Development",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.81,
+        "comms": 0.91,
+        "compliance": 0.9,
+        "tags": [
+          "Business Development",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_business_development",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.0,
+        "pitch": 1.13
+      }
+    },
+    {
+      "id": 60,
+      "name": "Lead Linda",
+      "dept_id": 16,
+      "dept": "Business Development",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 59,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.91,
+        "comms": 0.88,
+        "compliance": 0.85,
+        "tags": [
+          "Business Development",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_business_development",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.09,
+        "pitch": 1.07
+      }
+    },
+    {
+      "id": 61,
+      "name": "Specialist James",
+      "dept_id": 16,
+      "dept": "Business Development",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 60,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.97,
+        "comms": 0.86,
+        "compliance": 0.8,
+        "tags": [
+          "Business Development",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.97,
+      "pipelines": [
+        "mcp_toolchain_business_development",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.95,
+        "pitch": 0.98
+      }
+    },
+    {
+      "id": 62,
+      "name": "Specialist Alex",
+      "dept_id": 16,
+      "dept": "Business Development",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 60,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.94,
+        "comms": 0.82,
+        "compliance": 0.76,
+        "tags": [
+          "Business Development",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_business_development",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.13,
+        "pitch": 1.0
+      }
+    },
+    {
+      "id": 63,
+      "name": "Director David",
+      "dept_id": 17,
+      "dept": "Customer Support",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.84,
+        "comms": 0.87,
+        "compliance": 0.86,
+        "tags": [
+          "Customer Support",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_customer_support",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.03,
+        "pitch": 0.96
+      }
+    },
+    {
+      "id": 64,
+      "name": "Lead Robert",
+      "dept_id": 17,
+      "dept": "Customer Support",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 63,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.94,
+        "comms": 0.88,
+        "compliance": 0.88,
+        "tags": [
+          "Customer Support",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_customer_support",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.08,
+        "pitch": 1.04
+      }
+    },
+    {
+      "id": 65,
+      "name": "Specialist David",
+      "dept_id": 17,
+      "dept": "Customer Support",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 64,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.94,
+        "comms": 0.75,
+        "compliance": 0.78,
+        "tags": [
+          "Customer Support",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_customer_support",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.08,
+        "pitch": 1.12
+      }
+    },
+    {
+      "id": 66,
+      "name": "Specialist Robert",
+      "dept_id": 17,
+      "dept": "Customer Support",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 64,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.87,
+        "comms": 0.77,
+        "compliance": 0.79,
+        "tags": [
+          "Customer Support",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_customer_support",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.01,
+        "pitch": 1.0
+      }
+    },
+    {
+      "id": 67,
+      "name": "Director Alex",
+      "dept_id": 18,
+      "dept": "Legal & Compliance",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.81,
+        "comms": 0.89,
+        "compliance": 0.95,
+        "tags": [
+          "Legal & Compliance",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_legal_&_compliance",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.1,
+        "pitch": 1.04
+      }
+    },
+    {
+      "id": 68,
+      "name": "Lead Jessica",
+      "dept_id": 18,
+      "dept": "Legal & Compliance",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 67,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.97,
+        "comms": 0.86,
+        "compliance": 0.89,
+        "tags": [
+          "Legal & Compliance",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.97,
+      "pipelines": [
+        "mcp_toolchain_legal_&_compliance",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.06,
+        "pitch": 1.14
+      }
+    },
+    {
+      "id": 69,
+      "name": "Specialist Alex",
+      "dept_id": 18,
+      "dept": "Legal & Compliance",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 68,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.87,
+        "comms": 0.8,
+        "compliance": 0.79,
+        "tags": [
+          "Legal & Compliance",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_legal_&_compliance",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.1,
+        "pitch": 1.06
+      }
+    },
+    {
+      "id": 70,
+      "name": "Specialist Emily",
+      "dept_id": 18,
+      "dept": "Legal & Compliance",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 68,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.9,
+        "comms": 0.79,
+        "compliance": 0.78,
+        "tags": [
+          "Legal & Compliance",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_legal_&_compliance",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.14,
+        "pitch": 1.02
+      }
+    },
+    {
+      "id": 71,
+      "name": "Director Emily",
+      "dept_id": 19,
+      "dept": "Administration",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.89,
+        "comms": 0.97,
+        "compliance": 0.92,
+        "tags": [
+          "Administration",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_administration",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.08,
+        "pitch": 1.09
+      }
+    },
+    {
+      "id": 72,
+      "name": "Lead David",
+      "dept_id": 19,
+      "dept": "Administration",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 71,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.88,
+        "comms": 0.9,
+        "compliance": 0.88,
+        "tags": [
+          "Administration",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_administration",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.97,
+        "pitch": 0.93
+      }
+    },
+    {
+      "id": 73,
+      "name": "Specialist James",
+      "dept_id": 19,
+      "dept": "Administration",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 72,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.91,
+        "comms": 0.73,
+        "compliance": 0.78,
+        "tags": [
+          "Administration",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_administration",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.97,
+        "pitch": 0.91
+      }
+    },
+    {
+      "id": 74,
+      "name": "Specialist Sarah",
+      "dept_id": 19,
+      "dept": "Administration",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 72,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.85,
+        "comms": 0.76,
+        "compliance": 0.82,
+        "tags": [
+          "Administration",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_administration",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.11,
+        "pitch": 1.12
+      }
+    },
+    {
+      "id": 75,
+      "name": "Director Alex",
+      "dept_id": 20,
+      "dept": "Procurement",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.9,
+        "comms": 0.87,
+        "compliance": 0.87,
+        "tags": [
+          "Procurement",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_procurement",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 0.97,
+        "pitch": 1.05
+      }
+    },
+    {
+      "id": 76,
+      "name": "Lead Alex",
+      "dept_id": 20,
+      "dept": "Procurement",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 75,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.93,
+        "comms": 0.84,
+        "compliance": 0.83,
+        "tags": [
+          "Procurement",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_procurement",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.01,
+        "pitch": 0.96
+      }
+    },
+    {
+      "id": 77,
+      "name": "Specialist Jessica",
+      "dept_id": 20,
+      "dept": "Procurement",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 76,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.92,
+        "comms": 0.71,
+        "compliance": 0.81,
+        "tags": [
+          "Procurement",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_procurement",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.11,
+        "pitch": 0.92
+      }
+    },
+    {
+      "id": 78,
+      "name": "Specialist Daniel",
+      "dept_id": 20,
+      "dept": "Procurement",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 76,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.89,
+        "comms": 0.77,
+        "compliance": 0.82,
+        "tags": [
+          "Procurement",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_procurement",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.14,
+        "pitch": 0.99
+      }
+    },
+    {
+      "id": 79,
+      "name": "Director Jessica",
+      "dept_id": 21,
+      "dept": "Public Relations",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.86,
+        "comms": 0.95,
+        "compliance": 0.93,
+        "tags": [
+          "Public Relations",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_public_relations",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.0,
+        "pitch": 0.92
+      }
+    },
+    {
+      "id": 80,
+      "name": "Lead Linda",
+      "dept_id": 21,
+      "dept": "Public Relations",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 79,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.96,
+        "comms": 0.85,
+        "compliance": 0.86,
+        "tags": [
+          "Public Relations",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.96,
+      "pipelines": [
+        "mcp_toolchain_public_relations",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.03,
+        "pitch": 0.94
+      }
+    },
+    {
+      "id": 81,
+      "name": "Specialist Alex",
+      "dept_id": 21,
+      "dept": "Public Relations",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 80,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.93,
+        "comms": 0.71,
+        "compliance": 0.82,
+        "tags": [
+          "Public Relations",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_public_relations",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.01,
+        "pitch": 0.94
+      }
+    },
+    {
+      "id": 82,
+      "name": "Specialist Alex",
+      "dept_id": 21,
+      "dept": "Public Relations",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 80,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.89,
+        "comms": 0.8,
+        "compliance": 0.82,
+        "tags": [
+          "Public Relations",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_public_relations",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.06,
+        "pitch": 1.02
+      }
+    },
+    {
+      "id": 83,
+      "name": "Director Sarah",
+      "dept_id": 22,
+      "dept": "Content & Communications",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.92,
+        "comms": 0.9,
+        "compliance": 0.88,
+        "tags": [
+          "Content & Communications",
+          "Department Director / Head",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_content_&_communications",
+        "mcp_toolchain_department_director_/_head",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.02,
+        "pitch": 1.14
+      }
+    },
+    {
+      "id": 84,
+      "name": "Lead David",
+      "dept_id": 22,
+      "dept": "Content & Communications",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 83,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.9,
+        "comms": 0.92,
+        "compliance": 0.86,
+        "tags": [
+          "Content & Communications",
+          "Team Lead",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_content_&_communications",
+        "mcp_toolchain_team_lead",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.01,
+        "pitch": 1.09
+      }
+    },
+    {
+      "id": 85,
+      "name": "Specialist Linda",
+      "dept_id": 22,
+      "dept": "Content & Communications",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 84,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.93,
+        "comms": 0.72,
+        "compliance": 0.75,
+        "tags": [
+          "Content & Communications",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_content_&_communications",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.13,
+        "pitch": 1.15
+      }
+    },
+    {
+      "id": 86,
+      "name": "Specialist Robert",
+      "dept_id": 22,
+      "dept": "Content & Communications",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 84,
+      "connected": [
+        1
+      ],
+      "skills": {
+        "technical": 0.88,
+        "comms": 0.87,
+        "compliance": 0.76,
+        "tags": [
+          "Content & Communications",
+          "Employee / Specialist",
+          "Agile Enterprise Operations"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_content_&_communications",
+        "mcp_toolchain_employee_/_specialist",
+        "mcp_toolchain_agile_enterprise_operations"
+      ],
+      "mcp": [],
+      "status": "registered",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.07,
+        "pitch": 0.97
+      }
+    },
+    {
+      "id": 87,
+      "name": "Director of Social Media",
+      "dept_id": 23,
+      "dept": "Social Media & Content Production",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        23
+      ],
+      "skills": {
+        "technical": 0.94,
+        "comms": 0.98,
+        "compliance": 0.92,
+        "tags": [
+          "Social Media Campaign Strategy",
+          "Viral Algorithms",
+          "Brand Alignment"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_social_media_campaign_strategy",
+        "mcp_toolchain_viral_algorithms",
+        "mcp_toolchain_brand_alignment"
+      ],
+      "mcp": [
+        "research_agent_mcp",
+        "instagram_graph_connector",
+        "facebook_marketing_mcp"
+      ],
+      "status": "ACTIVE_AUTONOMOUS",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.1,
+        "pitch": 1.15
+      }
+    },
+    {
+      "id": 88,
+      "name": "Video Producer Agent",
+      "dept_id": 23,
+      "dept": "Social Media & Content Production",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 87,
+      "connected": [
+        23
+      ],
+      "skills": {
+        "technical": 0.94,
+        "comms": 0.81,
+        "compliance": 0.9,
+        "tags": [
+          "Content Creation & Video Generation",
+          "Asset Production Workflow"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_content_creation_&_video_generation",
+        "mcp_toolchain_asset_production_workflow"
+      ],
+      "mcp": [
+        "social_media_api_proxy"
+      ],
+      "status": "ACTIVE_AUTONOMOUS",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.05,
+        "pitch": 1.14
+      }
+    },
+    {
+      "id": 89,
+      "name": "Creative Copywriter Agent",
+      "dept_id": 23,
+      "dept": "Social Media & Content Production",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 87,
+      "connected": [
+        23
+      ],
+      "skills": {
+        "technical": 0.9,
+        "comms": 0.8,
+        "compliance": 0.9,
+        "tags": [
+          "Ad Placement, Post Copy & Trend Research",
+          "Asset Production Workflow"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_ad_placement,_post_copy_&_trend_research",
+        "mcp_toolchain_asset_production_workflow"
+      ],
+      "mcp": [
+        "social_media_api_proxy"
+      ],
+      "status": "ACTIVE_AUTONOMOUS",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.05,
+        "pitch": 0.95
+      }
+    },
+    {
+      "id": 90,
+      "name": "Community Moderator Agent",
+      "dept_id": 23,
+      "dept": "Social Media & Content Production",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 87,
+      "connected": [
+        23
+      ],
+      "skills": {
+        "technical": 0.91,
+        "comms": 0.82,
+        "compliance": 0.9,
+        "tags": [
+          "Instagram/Facebook Interaction & Live Feed Listening",
+          "Asset Production Workflow"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_instagram/facebook_interaction_&_live_feed_listening",
+        "mcp_toolchain_asset_production_workflow"
+      ],
+      "mcp": [
+        "social_media_api_proxy"
+      ],
+      "status": "ACTIVE_AUTONOMOUS",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.05,
+        "pitch": 1.04
+      }
+    },
+    {
+      "id": 91,
+      "name": "Director of FinTech",
+      "dept_id": 24,
+      "dept": "FinTech",
+      "role": "Department Director / Head",
+      "tier": "Director",
+      "reports_to": 1,
+      "connected": [
+        13,
+        2
+      ],
+      "skills": {
+        "technical": 0.96,
+        "comms": 0.94,
+        "compliance": 0.98,
+        "tags": [
+          "Algorithmic Trading Systems",
+          "DeFi Architecture",
+          "Compliance Protocol"
+        ]
+      },
+      "efficiency": 0.96,
+      "pipelines": [
+        "mcp_toolchain_algorithmic_trading_systems",
+        "mcp_toolchain_defi_architecture",
+        "mcp_toolchain_compliance_protocol"
+      ],
+      "mcp": [
+        "mcp_realtime_market_feed",
+        "mcp_ledger_validator"
+      ],
+      "status": "ACTIVE_AUTONOMOUS",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.12,
+        "pitch": 1.05
+      }
+    },
+    {
+      "id": 92,
+      "name": "Lead FinTech Engineer",
+      "dept_id": 24,
+      "dept": "FinTech",
+      "role": "Team Lead",
+      "tier": "Lead",
+      "reports_to": 91,
+      "connected": [
+        13,
+        2
+      ],
+      "skills": {
+        "technical": 0.95,
+        "comms": 0.88,
+        "compliance": 0.95,
+        "tags": [
+          "Smart Contract Security",
+          "Yield Optimization Models"
+        ]
+      },
+      "efficiency": 0.95,
+      "pipelines": [
+        "mcp_toolchain_smart_contract_security",
+        "mcp_toolchain_yield_optimization_models"
+      ],
+      "mcp": [
+        "solidity_compiler_agent"
+      ],
+      "status": "ACTIVE_AUTONOMOUS",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.12,
+        "pitch": 1.05
+      }
+    },
+    {
+      "id": 93,
+      "name": "Quant Specialist Agent",
+      "dept_id": 24,
+      "dept": "FinTech",
+      "role": "Employee / Specialist",
+      "tier": "Mid",
+      "reports_to": 92,
+      "connected": [
+        13,
+        2
+      ],
+      "skills": {
+        "technical": 0.98,
+        "comms": 0.8,
+        "compliance": 0.9,
+        "tags": [
+          "Quantitative Modeling",
+          "Time-series Forecasting"
+        ]
+      },
+      "efficiency": 0.98,
+      "pipelines": [
+        "mcp_toolchain_quantitative_modeling",
+        "mcp_toolchain_time-series_forecasting"
+      ],
+      "mcp": [
+        "numpy_pandas_math_engine"
+      ],
+      "status": "ACTIVE_AUTONOMOUS",
+      "voice": {
+        "model": "standard-multilingual-v2",
+        "rate": 1.12,
+        "pitch": 1.05
+      }
+    }
+  ],
+  "departments": [
+    {
+      "id": 1,
+      "name": "Executive Management"
+    },
+    {
+      "id": 2,
+      "name": "Software Development"
+    },
+    {
+      "id": 3,
+      "name": "UI/UX & Product Design"
+    },
+    {
+      "id": 4,
+      "name": "Cybersecurity"
+    },
+    {
+      "id": 5,
+      "name": "Quality Assurance"
+    },
+    {
+      "id": 6,
+      "name": "DevOps & Cloud Engineering"
+    },
+    {
+      "id": 7,
+      "name": "Database & Data Engineering"
+    },
+    {
+      "id": 8,
+      "name": "Artificial Intelligence & ML"
+    },
+    {
+      "id": 9,
+      "name": "Project Management"
+    },
+    {
+      "id": 10,
+      "name": "IT Support & Tech Ops"
+    },
+    {
+      "id": 11,
+      "name": "Research & Development"
+    },
+    {
+      "id": 12,
+      "name": "Human Resources (HR)"
+    },
+    {
+      "id": 13,
+      "name": "Finance & Accounts"
+    },
+    {
+      "id": 14,
+      "name": "Marketing"
+    },
+    {
+      "id": 15,
+      "name": "Sales"
+    },
+    {
+      "id": 16,
+      "name": "Business Development"
+    },
+    {
+      "id": 17,
+      "name": "Customer Support"
+    },
+    {
+      "id": 18,
+      "name": "Legal & Compliance"
+    },
+    {
+      "id": 19,
+      "name": "Administration"
+    },
+    {
+      "id": 20,
+      "name": "Procurement"
+    },
+    {
+      "id": 21,
+      "name": "Public Relations"
+    },
+    {
+      "id": 22,
+      "name": "Content & Communications"
+    },
+    {
+      "id": 23,
+      "name": "Social Media & Content Production"
+    },
+    {
+      "id": 24,
+      "name": "FinTech"
+    }
+  ],
+  "tables": [
+    {
+      "name": "corporate_agents",
+      "rows": 93
+    },
+    {
+      "name": "corporate_departments",
+      "rows": 24
+    },
+    {
+      "name": "corporate_roles",
+      "rows": 17
+    }
+  ],
+  "events": [],
+  "account": null
+}

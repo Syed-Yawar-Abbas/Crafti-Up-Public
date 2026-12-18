@@ -15,15 +15,43 @@ python firm_db.py
 uvicorn app_and_demo:app --host 0.0.0.0 --port 8000
 ```
 
-The read-only API endpoints are `/api/overview`, `/api/ledger`, and
-`/api/boardroom`; `/` serves the live dashboard, and `/api/dashboard` supplies
-its combined data snapshot. The dashboard visualizes the registered departments,
-recorded workflows, demo ledger, and a browser-based voice routing preview. The
-voice visualization does not execute agent commands.
+The dashboard at `/` is the interactive organization map. `/api/v2/snapshot`
+reads the 93-agent directory, 24 departments, reporting and collaboration links,
+skills, MCP metadata, and runtime-bot links from the same SQLite database used
+by the rest of the app. The directory is initialized from
+`crafti-up-app/crafti_agents_snapshot.json`; edits are saved in SQLite and are
+not overwritten on restart. The `org_*` tables keep these records normalized
+and link agents to runtime bots with foreign keys.
+The notebook's existing `corporate_*` tables are synchronized into this
+directory at startup and after its agent/MCP seeding and distillation steps;
+profile uploads are written back to those legacy rows when present.
+
+Select an agent to download its JSON template or upload a file with this shape:
+
+```json
+{
+  "agent_id": 3,
+  "skills": {
+    "technical": 0.9,
+    "comms": 0.85,
+    "compliance": 0.95,
+    "tags": ["Python", "Code review"]
+  },
+  "mcp": ["repository_search"]
+}
+```
+
+Scores range from `0` to `1`; `skills` and `mcp` can be updated independently.
+The profile panel also links a directory agent to an existing runtime bot.
+MCP names and skills are stored as metadata only; this dashboard does not
+connect to or execute MCP services. `/api/overview`, `/api/ledger`,
+`/api/boardroom`, and `/api/dashboard` continue to serve the finance/demo data.
 
 Set `CRAFTI_DB_PATH` to choose a writable database location.
 The app runs in DRY_RUN mode by default; do not expose it publicly without
 adding authentication and reviewing the trading-related code.
+The agent profile upload and runtime-link endpoints also write to the database;
+keep this demo private until authentication is added.
 
 GitHub stores this source code but does not run the Python API. This project
 has not been deployed to a public web host.
@@ -88,9 +116,13 @@ Analytics if you do not want reporting.
 ## Connect Colab
 
 Open [the notebook in Google Colab](https://colab.research.google.com/github/Syed-Yawar-Abbas/Crafti-Up-Public/blob/main/Crafti-Up-Colab.ipynb)
-and run its cells from top to bottom. This uses a temporary Colab runtime; it
-does not deploy the app as a permanent website. `GITHUB_TOKEN` is only needed
-if you choose to push additional changes from Colab.
+and run its cells from top to bottom. `Crafti-Up-Colab.ipynb` is the canonical
+notebook for running the Python app; use it instead of maintaining separate,
+diverging copies. This uses a temporary Colab runtime; it does not deploy the
+app as a permanent website. The dashboard's voice interface previews routing
+only, and the organization map reflects bots registered in that demo database.
+`GITHUB_TOKEN` is only needed if you choose to push additional changes from
+Colab.
 
 The notebook creates a separate demo database and does not upload or overwrite
 your existing database.

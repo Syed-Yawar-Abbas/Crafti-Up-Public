@@ -5,11 +5,19 @@ import pandas as pd
 from datetime import datetime, timezone
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Optional
 from pathlib import Path
 
-from firm_db import DB_PATH, get_read_connection, get_chain_integrity, create_or_get_account
+from firm_db import (
+    DB_PATH,
+    create_or_get_account,
+    get_chain_integrity,
+    get_read_connection,
+    init_db,
+    sync_agent_capabilities_to_legacy,
+    write_lock,
+)
 from org_hierarchy import seed_initial_org, add_custom_bot
 from quant_and_finance import calculate_zero_lookahead_features, RiskEngine
 from departments_engine import MultiDepartmentEngine
@@ -25,6 +33,31 @@ def dashboard():
 class DepositRequest(BaseModel):
     account_name: str
     amount: float
+
+class AgentSkillUpload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    technical: Optional[float] = Field(default=None, ge=0, le=1)
+    comms: Optional[float] = Field(default=None, ge=0, le=1)
+    compliance: Optional[float] = Field(default=None, ge=0, le=1)
+    tags: Optional[List[str]] = None
+
+class AgentCapabilitiesUpload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    agent_id: Optional[int] = None
+    skills: Optional[AgentSkillUpload] = None
+    mcp: Optional[List[str]] = None
+
+class AgentRuntimeLink(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    bot_id: Optional[int] = Field(...)
+
+@app.on_event("startup")
+def initialize_database():
+    init_db()
+    seed_initial_org()
 
 # --- FastAPI Endpoints using Read-Only Connections ---
 @app.get("/api/overview")
@@ -70,7 +103,7 @@ def get_dashboard():
             "realized_pnl_total, kill_switch_active FROM accounts ORDER BY id LIMIT 1"
         ).fetchone()
         bots = conn.execute(
-            "SELECT id, bot_key, display_name, department, hierarchy_level, role_title, "
+            "SELECT id, bot_key, display_name, department, hierarchy_level, parent_bot_id, role_title, "
             "status, dry_run, allocated_capital, trainee_score FROM bots ORDER BY department, id"
         ).fetchall()
         meetings = conn.execute(
@@ -103,6 +136,211 @@ def get_dashboard():
         }
     finally:
         conn.close()
+
+@app.get("/api/v2/snapshot")
+def get_agent_snapshot():
+    """Return the connected agent directory, capabilities, links, and runtime bots."""
+    conn = get_read_connection()
+    try:
+        departments = [
+            dict(row)
+            for row in conn.execute(
+                "SELECT id, name FROM org_departments ORDER BY id"
+            ).fetchall()
+        ]
+        rows = conn.execute(
+            """SELECT a.id, a.name, a.department_id AS dept_id, d.name AS dept,
+                      a.role, a.tier, a.reports_to, a.efficiency, a.status, a.voice_json,
+                      s.technical, s.comms, s.compliance, s.tags_json,
+                      l.bot_id AS runtime_bot_id
+               FROM org_agents a
+               JOIN org_departments d ON d.id = a.department_id
+               LEFT JOIN org_agent_skills s ON s.agent_id = a.id
+               LEFT JOIN org_agent_bot_links l ON l.agent_id = a.id
+               ORDER BY a.id"""
+        ).fetchall()
+        agents = [dict(row) for row in rows]
+        agent_ids = [agent["id"] for agent in agents]
+        if agent_ids:
+            placeholders = ",".join("?" for _ in agent_ids)
+            for field, query in (
+                ("mcp", f"SELECT agent_id, tool_name AS value FROM org_agent_mcp_tools WHERE agent_id IN ({placeholders}) ORDER BY tool_name"),
+                ("connected", f"SELECT agent_id, department_id AS value FROM org_agent_department_links WHERE agent_id IN ({placeholders}) ORDER BY department_id"),
+                ("pipelines", f"SELECT agent_id, pipeline AS value FROM org_agent_pipelines WHERE agent_id IN ({placeholders}) ORDER BY pipeline"),
+            ):
+                grouped = {}
+                for row in conn.execute(query, agent_ids):
+                    grouped.setdefault(row["agent_id"], []).append(row["value"])
+                for agent in agents:
+                    agent.setdefault(field, grouped.get(agent["id"], []))
+            for agent in agents:
+                agent["skills"] = {
+                    "technical": agent.pop("technical"),
+                    "comms": agent.pop("comms"),
+                    "compliance": agent.pop("compliance"),
+                    "tags": json.loads(agent.pop("tags_json") or "[]"),
+                }
+                agent["voice"] = json.loads(agent.pop("voice_json") or "{}")
+        runtime_bots = [
+            dict(row)
+            for row in conn.execute(
+                """SELECT id, display_name, department, hierarchy_level, role_title, status, dry_run
+                   FROM bots ORDER BY id"""
+            ).fetchall()
+        ]
+        account = conn.execute(
+            "SELECT name, mode, currency, unallocated_cash, allocated_cash FROM accounts ORDER BY id LIMIT 1"
+        ).fetchone()
+
+        events = []
+        latest_meeting = conn.execute(
+            "SELECT created_at, symbol, directive FROM board_meetings ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        if latest_meeting:
+            events.append({
+                "created_at": latest_meeting["created_at"],
+                "text": f"Boardroom recorded {latest_meeting['directive']} for {latest_meeting['symbol']}",
+            })
+        latest_audit = conn.execute(
+            "SELECT created_at, verdict, severity FROM security_audits ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        if latest_audit:
+            events.append({
+                "created_at": latest_audit["created_at"],
+                "text": f"Security audit {latest_audit['verdict']} · {latest_audit['severity']}",
+            })
+        latest_command = conn.execute(
+            "SELECT created_at, intent_type, execution_status FROM chairman_commands ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        if latest_command:
+            events.append({
+                "created_at": latest_command["created_at"],
+                "text": f"Crafti command {latest_command['intent_type']} · {latest_command['execution_status']}",
+            })
+        events.sort(key=lambda event: event["created_at"], reverse=True)
+
+        tables = []
+        for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+        ):
+            table_name = row["name"]
+            quoted_name = table_name.replace('"', '""')
+            count = conn.execute(f'SELECT COUNT(*) FROM "{quoted_name}"').fetchone()[0]
+            tables.append({"name": table_name, "rows": count})
+
+        return {
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "database": Path(DB_PATH).name,
+            "departments": departments,
+            "agents": agents,
+            "runtime_bots": runtime_bots,
+            "account": dict(account) if account else None,
+            "tables": tables,
+            "events": events,
+        }
+    finally:
+        conn.close()
+
+@app.put("/api/v2/agents/{agent_id}/capabilities")
+def update_agent_capabilities(agent_id: int, payload: AgentCapabilitiesUpload):
+    """Replace or update one agent's skills and MCP tool metadata."""
+    if payload.agent_id is not None and payload.agent_id != agent_id:
+        raise HTTPException(status_code=422, detail="agent_id does not match the URL.")
+    if payload.skills is None and payload.mcp is None:
+        raise HTTPException(status_code=422, detail="Provide skills, mcp, or both.")
+
+    skills = payload.skills.model_dump(exclude_unset=True) if payload.skills else {}
+    if payload.skills is not None and not skills:
+        raise HTTPException(status_code=422, detail="The skills object must include at least one field.")
+    tags = skills.get("tags")
+    if tags is not None and (
+        len(tags) > 100 or any(not tag.strip() or len(tag.strip()) > 160 for tag in tags)
+    ):
+        raise HTTPException(status_code=422, detail="Skill tags must be 1–160 characters, with at most 100 tags.")
+    mcp_tools = payload.mcp
+    if mcp_tools is not None and (
+        len(mcp_tools) > 100 or any(not tool.strip() or len(tool.strip()) > 160 for tool in mcp_tools)
+    ):
+        raise HTTPException(status_code=422, detail="MCP tool names must be 1–160 characters, with at most 100 tools.")
+    normalized_mcp = list(dict.fromkeys(tool.strip() for tool in mcp_tools)) if mcp_tools is not None else None
+    normalized_skills = dict(skills)
+    if tags is not None:
+        normalized_skills["tags"] = [tag.strip() for tag in tags]
+
+    with write_lock:
+        conn = sqlite3.connect(DB_PATH, timeout=5.0)
+        try:
+            conn.execute("PRAGMA foreign_keys = ON")
+            if not conn.execute("SELECT 1 FROM org_agents WHERE id = ?", (agent_id,)).fetchone():
+                raise HTTPException(status_code=404, detail="Agent not found.")
+            if skills:
+                current = conn.execute(
+                    "SELECT technical, comms, compliance, tags_json FROM org_agent_skills WHERE agent_id = ?",
+                    (agent_id,),
+                ).fetchone()
+                values = {
+                    "technical": current[0] if current else None,
+                    "comms": current[1] if current else None,
+                    "compliance": current[2] if current else None,
+                    "tags_json": current[3] if current else "[]",
+                }
+                for key in ("technical", "comms", "compliance"):
+                    if key in skills:
+                        values[key] = skills[key]
+                if tags is not None:
+                    values["tags_json"] = json.dumps([tag.strip() for tag in tags])
+                conn.execute(
+                    """INSERT INTO org_agent_skills
+                       (agent_id, technical, comms, compliance, tags_json) VALUES (?, ?, ?, ?, ?)
+                       ON CONFLICT(agent_id) DO UPDATE SET
+                       technical = excluded.technical, comms = excluded.comms,
+                       compliance = excluded.compliance, tags_json = excluded.tags_json""",
+                    (
+                        agent_id, values["technical"], values["comms"],
+                        values["compliance"], values["tags_json"],
+                    ),
+                )
+            if mcp_tools is not None:
+                conn.execute("DELETE FROM org_agent_mcp_tools WHERE agent_id = ?", (agent_id,))
+                conn.executemany(
+                    "INSERT INTO org_agent_mcp_tools (agent_id, tool_name) VALUES (?, ?)",
+                    [(agent_id, tool) for tool in normalized_mcp],
+                )
+            sync_agent_capabilities_to_legacy(
+                conn, agent_id, normalized_skills, normalized_mcp
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    return {"agent_id": agent_id, "updated": [field for field in ("skills", "mcp") if getattr(payload, field) is not None]}
+
+@app.put("/api/v2/agents/{agent_id}/runtime-link")
+def update_agent_runtime_link(agent_id: int, payload: AgentRuntimeLink):
+    """Link one directory agent to an existing runtime bot, or detach it."""
+    with write_lock:
+        conn = sqlite3.connect(DB_PATH, timeout=5.0)
+        try:
+            conn.execute("PRAGMA foreign_keys = ON")
+            if not conn.execute("SELECT 1 FROM org_agents WHERE id = ?", (agent_id,)).fetchone():
+                raise HTTPException(status_code=404, detail="Agent not found.")
+            if payload.bot_id is None:
+                conn.execute("DELETE FROM org_agent_bot_links WHERE agent_id = ?", (agent_id,))
+            else:
+                if not conn.execute("SELECT 1 FROM bots WHERE id = ?", (payload.bot_id,)).fetchone():
+                    raise HTTPException(status_code=404, detail="Runtime bot not found.")
+                try:
+                    conn.execute(
+                        """INSERT INTO org_agent_bot_links (agent_id, bot_id) VALUES (?, ?)
+                           ON CONFLICT(agent_id) DO UPDATE SET bot_id = excluded.bot_id""",
+                        (agent_id, payload.bot_id),
+                    )
+                except sqlite3.IntegrityError as error:
+                    raise HTTPException(status_code=409, detail="That runtime bot is already linked to another agent.") from error
+            conn.commit()
+        finally:
+            conn.close()
+    return {"agent_id": agent_id, "bot_id": payload.bot_id}
 
 @app.get("/api/ledger")
 def get_ledger():

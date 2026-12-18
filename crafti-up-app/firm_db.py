@@ -59,6 +59,54 @@ CREATE TABLE IF NOT EXISTS bots (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS org_departments (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS org_agents (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    department_id INTEGER NOT NULL REFERENCES org_departments(id) ON DELETE RESTRICT,
+    role TEXT NOT NULL,
+    tier TEXT NOT NULL CHECK (tier IN ('Executive', 'Director', 'Lead', 'Mid')),
+    reports_to INTEGER REFERENCES org_agents(id) ON DELETE SET NULL,
+    efficiency REAL CHECK (efficiency IS NULL OR (efficiency >= 0.0 AND efficiency <= 1.0)),
+    status TEXT NOT NULL DEFAULT 'registered',
+    voice_json TEXT NOT NULL DEFAULT '{}'
+);
+
+CREATE TABLE IF NOT EXISTS org_agent_skills (
+    agent_id INTEGER PRIMARY KEY REFERENCES org_agents(id) ON DELETE CASCADE,
+    technical REAL CHECK (technical IS NULL OR (technical >= 0.0 AND technical <= 1.0)),
+    comms REAL CHECK (comms IS NULL OR (comms >= 0.0 AND comms <= 1.0)),
+    compliance REAL CHECK (compliance IS NULL OR (compliance >= 0.0 AND compliance <= 1.0)),
+    tags_json TEXT NOT NULL DEFAULT '[]'
+);
+
+CREATE TABLE IF NOT EXISTS org_agent_mcp_tools (
+    agent_id INTEGER NOT NULL REFERENCES org_agents(id) ON DELETE CASCADE,
+    tool_name TEXT NOT NULL,
+    PRIMARY KEY (agent_id, tool_name)
+);
+
+CREATE TABLE IF NOT EXISTS org_agent_department_links (
+    agent_id INTEGER NOT NULL REFERENCES org_agents(id) ON DELETE CASCADE,
+    department_id INTEGER NOT NULL REFERENCES org_departments(id) ON DELETE CASCADE,
+    PRIMARY KEY (agent_id, department_id)
+);
+
+CREATE TABLE IF NOT EXISTS org_agent_pipelines (
+    agent_id INTEGER NOT NULL REFERENCES org_agents(id) ON DELETE CASCADE,
+    pipeline TEXT NOT NULL,
+    PRIMARY KEY (agent_id, pipeline)
+);
+
+CREATE TABLE IF NOT EXISTS org_agent_bot_links (
+    agent_id INTEGER PRIMARY KEY REFERENCES org_agents(id) ON DELETE CASCADE,
+    bot_id INTEGER NOT NULL UNIQUE REFERENCES bots(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS ledger_entries (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     seq_no INTEGER NOT NULL UNIQUE,
@@ -228,9 +276,231 @@ def init_db():
             conn.execute("PRAGMA busy_timeout = 5000;")
             conn.execute("PRAGMA synchronous = NORMAL;")
             conn.executescript(SQL_SCHEMA)
+            _seed_org_directory(conn)
+            sync_legacy_org_directory(conn)
             conn.commit()
         finally:
             conn.close()
+
+def _seed_org_directory(conn):
+    """Load the bundled organization snapshot once; later edits stay in SQLite."""
+    if conn.execute("SELECT EXISTS(SELECT 1 FROM org_agents LIMIT 1)").fetchone()[0]:
+        return
+
+    snapshot_path = os.path.join(os.path.dirname(__file__), "crafti_agents_snapshot.json")
+    with open(snapshot_path, encoding="utf-8") as snapshot_file:
+        snapshot = json.load(snapshot_file)
+
+    conn.executemany(
+        "INSERT INTO org_departments (id, name) VALUES (?, ?)",
+        [(department["id"], department["name"]) for department in snapshot["departments"]],
+    )
+    for agent in snapshot["agents"]:
+        conn.execute(
+            """INSERT INTO org_agents
+               (id, name, department_id, role, tier, reports_to, efficiency, status, voice_json)
+               VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?)""",
+            (
+                agent["id"],
+                agent["name"],
+                agent["dept_id"],
+                agent["role"],
+                agent["tier"],
+                agent.get("efficiency"),
+                agent.get("status", "registered"),
+                json.dumps(agent.get("voice") or {}),
+            ),
+        )
+        skills = agent.get("skills") or {}
+        conn.execute(
+            """INSERT INTO org_agent_skills
+               (agent_id, technical, comms, compliance, tags_json)
+               VALUES (?, ?, ?, ?, ?)""",
+            (
+                agent["id"],
+                skills.get("technical"),
+                skills.get("comms"),
+                skills.get("compliance"),
+                json.dumps(skills.get("tags") or []),
+            ),
+        )
+        conn.executemany(
+            "INSERT INTO org_agent_mcp_tools (agent_id, tool_name) VALUES (?, ?)",
+            [(agent["id"], tool) for tool in agent.get("mcp", [])],
+        )
+        conn.executemany(
+            "INSERT INTO org_agent_department_links (agent_id, department_id) VALUES (?, ?)",
+            [(agent["id"], department_id) for department_id in agent.get("connected", [])],
+        )
+        conn.executemany(
+            "INSERT INTO org_agent_pipelines (agent_id, pipeline) VALUES (?, ?)",
+            [(agent["id"], pipeline) for pipeline in agent.get("pipelines", [])],
+        )
+
+    conn.executemany(
+        "UPDATE org_agents SET reports_to = ? WHERE id = ?",
+        [(agent.get("reports_to"), agent["id"]) for agent in snapshot["agents"]],
+    )
+
+def sync_legacy_org_directory(conn):
+    """Import notebook corporate tables into the normalized dashboard directory."""
+    tables = {
+        row[0] for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        ).fetchall()
+    }
+    if not {"corporate_agents", "corporate_departments", "corporate_roles"} <= tables:
+        return
+
+    departments = conn.execute(
+        "SELECT id, name FROM corporate_departments ORDER BY id"
+    ).fetchall()
+    conn.executemany(
+        """INSERT INTO org_departments (id, name) VALUES (?, ?)
+           ON CONFLICT(id) DO UPDATE SET name = excluded.name""",
+        departments,
+    )
+    roles = {
+        role_id: (title, tier)
+        for role_id, title, tier in conn.execute(
+            "SELECT id, title, tier FROM corporate_roles"
+        ).fetchall()
+    }
+    agent_columns = [
+        row[1] for row in conn.execute("PRAGMA table_info(corporate_agents)")
+    ]
+    columns = set(agent_columns)
+    agent_rows = conn.execute("SELECT * FROM corporate_agents ORDER BY id").fetchall()
+    agents = [dict(zip(agent_columns, row)) for row in agent_rows]
+    for agent in agents:
+        role_title, role_tier = roles.get(agent.get("role_id"), ("Specialist", "Mid"))
+        tier = role_tier if role_tier in {"Executive", "Director", "Lead", "Mid"} else "Mid"
+        if "Director" in role_title:
+            tier = "Director"
+        elif "Team Lead" in role_title or "Assistant Team Lead" in role_title:
+            tier = "Lead"
+        skill_data = json.loads(agent.get("skills_json") or "{}")
+        if not isinstance(skill_data, dict):
+            raise ValueError(f"Invalid skills_json for corporate agent {agent['id']}.")
+        voice_data = json.loads(agent.get("voice_model_profile") or "{}")
+        if not isinstance(voice_data, dict):
+            raise ValueError(f"Invalid voice profile for corporate agent {agent['id']}.")
+        voice = {
+            "model": voice_data.get("voice_model", voice_data.get("model")),
+            "rate": voice_data.get("speech_rate", voice_data.get("rate")),
+            "pitch": voice_data.get("pitch_multiplier", voice_data.get("pitch")),
+        }
+        distilled_data = json.loads(agent.get("distilled_matrix") or "{}")
+        if not isinstance(distilled_data, dict):
+            raise ValueError(f"Invalid distilled profile for corporate agent {agent['id']}.")
+        efficiency = distilled_data.get("operational_efficiency")
+        if efficiency is None:
+            current = conn.execute(
+                "SELECT efficiency FROM org_agents WHERE id = ?", (agent["id"],)
+            ).fetchone()
+            efficiency = current[0] if current else None
+        if agent.get("department_id") is None:
+            raise ValueError(f"Corporate agent {agent['id']} has no department.")
+
+        conn.execute(
+            """INSERT INTO org_agents
+               (id, name, department_id, role, tier, reports_to, efficiency, status, voice_json)
+               VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET
+               name = excluded.name, department_id = excluded.department_id,
+               role = excluded.role, tier = excluded.tier, reports_to = NULL,
+               efficiency = excluded.efficiency, status = excluded.status,
+               voice_json = excluded.voice_json""",
+            (
+                agent["id"], agent["name"], agent["department_id"], role_title, tier,
+                efficiency, agent.get("autonomous_status") or "registered", json.dumps(voice),
+            ),
+        )
+        conn.execute(
+            """INSERT INTO org_agent_skills
+               (agent_id, technical, comms, compliance, tags_json) VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(agent_id) DO UPDATE SET
+               technical = excluded.technical, comms = excluded.comms,
+               compliance = excluded.compliance, tags_json = excluded.tags_json""",
+            (
+                agent["id"],
+                skill_data.get("technical", skill_data.get("technical_proficiency")),
+                skill_data.get("comms", skill_data.get("communications_rating")),
+                skill_data.get("compliance", skill_data.get("hr_compliance_score")),
+                json.dumps(skill_data.get("tags", skill_data.get("specialized_skills", []))),
+            ),
+        )
+        if "connected_departments" in columns:
+            connected = json.loads(agent.get("connected_departments") or "[]")
+            if not isinstance(connected, list):
+                raise ValueError(f"Invalid department links for corporate agent {agent['id']}.")
+            conn.execute(
+                "DELETE FROM org_agent_department_links WHERE agent_id = ?", (agent["id"],)
+            )
+            conn.executemany(
+                "INSERT INTO org_agent_department_links (agent_id, department_id) VALUES (?, ?)",
+                [(agent["id"], department_id) for department_id in connected],
+            )
+        if "mcp_tools" in columns:
+            mcp_tools = json.loads(agent.get("mcp_tools") or "[]")
+            if not isinstance(mcp_tools, list):
+                raise ValueError(f"Invalid MCP tools for corporate agent {agent['id']}.")
+            conn.execute("DELETE FROM org_agent_mcp_tools WHERE agent_id = ?", (agent["id"],))
+            conn.executemany(
+                "INSERT INTO org_agent_mcp_tools (agent_id, tool_name) VALUES (?, ?)",
+                [(agent["id"], tool) for tool in mcp_tools],
+            )
+        if "distilled_matrix" in columns and distilled_data.get("execution_pipelines") is not None:
+            pipelines = distilled_data["execution_pipelines"]
+            if not isinstance(pipelines, list):
+                raise ValueError(f"Invalid pipelines for corporate agent {agent['id']}.")
+            conn.execute("DELETE FROM org_agent_pipelines WHERE agent_id = ?", (agent["id"],))
+            conn.executemany(
+                "INSERT INTO org_agent_pipelines (agent_id, pipeline) VALUES (?, ?)",
+                [(agent["id"], pipeline) for pipeline in pipelines],
+            )
+
+    conn.executemany(
+        "UPDATE org_agents SET reports_to = ? WHERE id = ?",
+        [(agent.get("reports_to"), agent["id"]) for agent in agents],
+    )
+
+def sync_agent_capabilities_to_legacy(conn, agent_id, skills, mcp_tools):
+    """Keep legacy notebook agent rows aligned with dashboard profile uploads."""
+    table = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'corporate_agents'"
+    ).fetchone()
+    if not table:
+        return
+    columns = {
+        row[1] for row in conn.execute("PRAGMA table_info(corporate_agents)")
+    }
+    updates = {}
+    if skills and "skills_json" in columns:
+        row = conn.execute(
+            "SELECT skills_json FROM corporate_agents WHERE id = ?", (agent_id,)
+        ).fetchone()
+        if row:
+            legacy_skills = json.loads(row[0] or "{}")
+            if not isinstance(legacy_skills, dict):
+                raise ValueError(f"Invalid skills_json for corporate agent {agent_id}.")
+            for key, legacy_key in (
+                ("technical", "technical_proficiency"),
+                ("comms", "communications_rating"),
+                ("compliance", "hr_compliance_score"),
+                ("tags", "specialized_skills"),
+            ):
+                if key in skills:
+                    legacy_skills[legacy_key] = skills[key]
+            updates["skills_json"] = json.dumps(legacy_skills)
+    if mcp_tools is not None and "mcp_tools" in columns:
+        updates["mcp_tools"] = json.dumps(mcp_tools)
+    if updates:
+        assignments = ", ".join(f"{column} = ?" for column in updates)
+        conn.execute(
+            f"UPDATE corporate_agents SET {assignments} WHERE id = ?",
+            [*updates.values(), agent_id],
+        )
 
 def create_or_get_account(name: str, mode: str = 'DRY_RUN', limit_pct: float = 0.03):
     """Thread-safe upsert or retrieval of accounts."""
@@ -375,39 +645,9 @@ def get_chain_integrity():
         conn.close()
 
 if __name__ == '__main__':
-    # Self verification suite
-    print("Initializing dry-run verification database...")
-    if os.path.exists(DB_PATH):
-        os.remove(DB_PATH)
+    print("Initializing the Crafti-Up database without clearing existing data...")
     init_db()
-    print("Database schema and indexes constructed successfully.")
-
-    # Setup Account
-    acct = create_or_get_account("Main Trading Treasury", "DRY_RUN")
-    print(f"Created Account: {acct['name']} with initial mode {acct['mode']}.")
-
-    # Process deposit
-    seq1 = add_ledger_entry(
-        account_id=acct['id'],
-        bot_id=None,
-        entry_type='DEPOSIT',
-        cash_delta=50000.00,
-        invested_delta=0.0,
-        metadata={"notes": "Initial capital influx from Board of Directors"}
-    )
-    print(f"Logged DEPOSIT! Ledger Seq No: {seq1}")
-
-    # Process dynamic allocation
-    seq2 = add_ledger_entry(
-        account_id=acct['id'],
-        bot_id=None,
-        entry_type='ALLOCATE',
-        cash_delta=-10000.00,
-        invested_delta=10000.00,
-        metadata={"target_bot": "AlphaTrainee_01"}
-    )
-    print(f"Logged ALLOCATION! Ledger Seq No: {seq2}")
-
-    # Check integrity
-    status, desc = get_chain_integrity()
-    print(f"Ledger Audit status: {status} ({desc})")
+    account = create_or_get_account("Main Trading Treasury", "DRY_RUN")
+    from org_hierarchy import seed_initial_org
+    seed_initial_org()
+    print(f"Database ready at {DB_PATH}; account {account['name']} remains in DRY_RUN mode.")
