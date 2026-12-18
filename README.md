@@ -126,3 +126,25 @@ Colab.
 
 The notebook creates a separate demo database and does not upload or overwrite
 your existing database.
+
+## Dashboard views and API
+
+The dashboard at `/` has five views, each reading the live API:
+
+| View | Reads |
+| --- | --- |
+| Map | `GET /api/v2/snapshot` (93 agents, departments, runtime bots, tables) |
+| Boardroom | `GET /api/boardroom`, `GET /api/overview` |
+| Ledger | `GET /api/ledger`, `GET /api/overview` (hash-chain check, kill switch) |
+| Voice | `POST /api/v2/voice/route` (preview only), `GET /api/v2/commands` |
+| Data | `/api/v2/snapshot` tables and runtime bots |
+
+The Voice view routes a typed or spoken request to departments and shows the answer.
+It never executes anything and never writes to the database. Spoken input uses the
+browser's speech recognition where available. The earlier console posted to
+`POST /api/boardroom`, which the app never implemented; it has been removed.
+
+Set `CRAFTI_ADMIN_TOKEN` on the server to require an `X-Admin-Token` header on the
+two `PUT /api/v2/agents/...` write endpoints. The dashboard asks for the token when
+the server returns 401. Without the variable the endpoints stay open, so set it
+before exposing the app publicly.

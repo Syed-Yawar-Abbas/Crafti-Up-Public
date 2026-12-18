@@ -1,9 +1,12 @@
+import hmac
+import os
+import re
 import sqlite3
 import json
 import sys
 import pandas as pd
 from datetime import datetime, timezone
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Optional
@@ -21,6 +24,7 @@ from firm_db import (
 from org_hierarchy import seed_initial_org, add_custom_bot
 from quant_and_finance import calculate_zero_lookahead_features, RiskEngine
 from departments_engine import MultiDepartmentEngine
+from voice_chairman import VoiceChairman
 
 app = FastAPI(title="Crafti Up Bank Command Dashboard", version="2.2")
 APP_DIR = Path(__file__).resolve().parent
@@ -53,6 +57,64 @@ class AgentRuntimeLink(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     bot_id: Optional[int] = Field(...)
+
+def require_admin(x_admin_token: Optional[str] = Header(default=None)):
+    """Opt-in protection for write endpoints: set CRAFTI_ADMIN_TOKEN to require X-Admin-Token."""
+    expected = os.environ.get("CRAFTI_ADMIN_TOKEN")
+    if expected and not hmac.compare_digest(x_admin_token or "", expected):
+        raise HTTPException(status_code=401, detail="Admin token required.")
+
+class VoiceRouteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    transcript: str = Field(min_length=1, max_length=500)
+
+INTENT_DEPARTMENTS = {
+    "STATUS_BRIEFING": ["Executive Management"],
+    "ADD_BOT": ["Software Development", "Human Resources (HR)"],
+    "FIRM_CONTROL": ["Cybersecurity", "Finance & Accounts", "Executive Management"],
+    "BUILD_PROJECT": ["Software Development", "Quality Assurance", "DevOps & Cloud Engineering"],
+    "APPROVAL_ACTION": ["Executive Management", "Legal & Compliance"],
+}
+STOP_WORDS = {"and", "the", "of", "tech", "ops", "hr"}
+
+@app.post("/api/v2/voice/route")
+def preview_voice_route(payload: VoiceRouteRequest):
+    """Preview where a spoken or typed request would be routed. Nothing is executed or stored."""
+    text = payload.transcript.strip()
+    analysis = VoiceChairman().parse_transcript_intent(text)
+    lowered = text.lower()
+    conn = get_read_connection()
+    try:
+        departments = [dict(row) for row in conn.execute("SELECT id, name FROM org_departments ORDER BY id")]
+    finally:
+        conn.close()
+    wanted = set(INTENT_DEPARTMENTS.get(analysis["intent_type"], []))
+    matched = []
+    for dept in departments:
+        words = [w for w in re.findall(r"[a-z]+", dept["name"].lower()) if len(w) > 3 and w not in STOP_WORDS]
+        if dept["name"] in wanted or any(re.search(rf"\b{w}", lowered) for w in words):
+            matched.append(dept)
+    return {
+        "intent_type": analysis["intent_type"],
+        "spoken_response": analysis["spoken_response"],
+        "requires_confirmation": bool(analysis["requires_ui_confirmation"]),
+        "departments": matched,
+        "executed": False,
+    }
+
+@app.get("/api/v2/commands")
+def get_recent_commands():
+    """Recent Chairman voice/command log entries (read-only)."""
+    conn = get_read_connection()
+    try:
+        rows = conn.execute(
+            "SELECT command_uuid, input_mode, raw_transcript, intent_type, spoken_response, "
+            "execution_status, created_at FROM chairman_commands ORDER BY id DESC LIMIT 20"
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
 
 @app.on_event("startup")
 def initialize_database():
@@ -241,7 +303,7 @@ def get_agent_snapshot():
     finally:
         conn.close()
 
-@app.put("/api/v2/agents/{agent_id}/capabilities")
+@app.put("/api/v2/agents/{agent_id}/capabilities", dependencies=[Depends(require_admin)])
 def update_agent_capabilities(agent_id: int, payload: AgentCapabilitiesUpload):
     """Replace or update one agent's skills and MCP tool metadata."""
     if payload.agent_id is not None and payload.agent_id != agent_id:
@@ -315,7 +377,7 @@ def update_agent_capabilities(agent_id: int, payload: AgentCapabilitiesUpload):
 
     return {"agent_id": agent_id, "updated": [field for field in ("skills", "mcp") if getattr(payload, field) is not None]}
 
-@app.put("/api/v2/agents/{agent_id}/runtime-link")
+@app.put("/api/v2/agents/{agent_id}/runtime-link", dependencies=[Depends(require_admin)])
 def update_agent_runtime_link(agent_id: int, payload: AgentRuntimeLink):
     """Link one directory agent to an existing runtime bot, or detach it."""
     with write_lock:
