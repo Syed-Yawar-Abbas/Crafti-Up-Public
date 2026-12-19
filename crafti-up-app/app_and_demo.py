@@ -27,7 +27,15 @@ APP_DIR = Path(__file__).resolve().parent
 
 @app.get("/", include_in_schema=False)
 def dashboard():
+    return FileResponse(APP_DIR / "home.html")
+
+@app.get("/console", include_in_schema=False)
+def console():
     return FileResponse(APP_DIR / "dashboard.html")
+
+@app.get("/voice.js", include_in_schema=False)
+def voice_js():
+    return FileResponse(APP_DIR / "voice.js", media_type="application/javascript")
 
 # --- Pydantic Schemas for Dashboard endpoints ---
 class DepositRequest(BaseModel):

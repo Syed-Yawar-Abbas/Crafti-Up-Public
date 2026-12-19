@@ -24,8 +24,9 @@
                     <span class="text-xl font-bold tracking-wider">CRAFTI-UP</span>
                 </div>
                 <nav class="space-y-2">
+                    <a href="/" class="w-full flex items-center space-x-3 text-left py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-gray-300"><i class="fa-solid fa-circle-nodes w-5"></i> <span>Agent Map (Home)</span></a>
                     <button onclick="switchTab('org')" id="btn-org" class="sidebar-item-active w-full flex items-center space-x-3 text-left py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-gray-300">
-                        <i class="fa-solid fa-sitemap w-5"></i> <span>Org Directory</span>
+                        <i class="fa-solid fa-sitemap w-5"></i> <span>Treasury Overview</span>
                     </button>
                     <button onclick="switchTab('bank')" id="btn-bank" class="w-full flex items-center space-x-3 text-left py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-gray-300">
                         <i class="fa-solid fa-wallet w-5"></i> <span>Banking & Treasury</span>
@@ -240,6 +241,8 @@
     <!-- Tab Switching Navigation Controller Script -->
     <script>
         function switchTab(tabId) {
+            if (!document.getElementById('tab-' + tabId)) tabId = 'org';
+            history.replaceState(null, '', '#' + tabId);
             document.getElementById('tab-org').classList.add('hidden');
             document.getElementById('tab-bank').classList.add('hidden');
             document.getElementById('tab-boardroom').classList.add('hidden');
@@ -252,6 +255,7 @@
             document.getElementById('btn-' + tabId).classList.add('sidebar-item-active');
         }
 
+        window.addEventListener('DOMContentLoaded', () => switchTab(location.hash.slice(1) || 'org'));
         // YAWAR VOICE CHAT LOGIC
         let recognition;
         let isRecording = false;
@@ -280,7 +284,7 @@
             })
             .then(res => res.json())
             .then(data => {
-                logYawar(data.spoken_response);
+                logYawar(data.spoken_response); CraftiVoice.speak(data.spoken_response);
             })
             .catch(err => {
                 logYawar("Error communicating with Yawar.");
@@ -323,7 +327,7 @@
                 })
                 .then(res => res.json())
                 .then(data => {
-                    logYawar(data.spoken_response);
+                    logYawar(data.spoken_response); CraftiVoice.speak(data.spoken_response);
                 });
             };
 
@@ -487,5 +491,6 @@
             }
         });
     </script>
+<script src="/voice.js"></script>
 </body>
 </html>
