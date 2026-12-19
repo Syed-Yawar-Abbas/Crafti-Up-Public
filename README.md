@@ -46,12 +46,18 @@ The profile panel also links a directory agent to an existing runtime bot.
 MCP names and skills are stored as metadata only; this dashboard does not
 connect to or execute MCP services. `/api/overview`, `/api/ledger`,
 `/api/boardroom`, and `/api/dashboard` continue to serve the finance/demo data.
+The Python voice assistant uses a local intent classifier and session context;
+it is not yet a general-purpose LLM agent. The Boardroom endpoint is a
+deterministic demo review, not an independent multi-agent debate. A Passed
+review does not authorize production deployment or financial activity.
 
 Set `CRAFTI_DB_PATH` to choose a writable database location.
-The app runs in DRY_RUN mode by default; do not expose it publicly without
-adding authentication and reviewing the trading-related code.
-The agent profile upload and runtime-link endpoints also write to the database;
-keep this demo private until authentication is added.
+The app runs in DRY_RUN mode by default. Several write endpoints (including
+agent profile/runtime links, assistant teaching, and simulated payments) do not
+yet enforce user authentication. Do not expose these operations to untrusted
+users; add and test authorization before treating the service as production.
+The payment endpoint is simulated and must not be represented as a real bank
+integration.
 
 GitHub stores this source code but does not run the Python API. This project
 has not been deployed to a public web host.
@@ -126,3 +132,21 @@ Colab.
 
 The notebook creates a separate demo database and does not upload or overwrite
 your existing database.
+
+
+## Railway deployment and persistence
+
+The Python service is built from `crafti-up-app/Dockerfile` (set Railway's
+service root directory to `/crafti-up-app`, or configure the Dockerfile path
+accordingly). The container listens on Railway's `PORT` and exposes `/health`.
+
+**Attach a Railway Volume before using the SQLite database for persistent data.**
+Mount the volume at `/data` and set `CRAFTI_DB_PATH=/data/crafti_up_firm.db`.
+Without a persistent volume, SQLite data stored in the container filesystem can
+be lost when Railway replaces or redeploys the container. Back up the database
+before changing mounts or deployment settings.
+
+The Node/Genkit service under `functions/` is a separate service and is not
+started by the Python Dockerfile. It must be deployed and configured separately
+if you want to use its `/api/generate` endpoint. The Python app's voice endpoint
+does not currently call that Genkit service.

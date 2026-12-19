@@ -2,7 +2,6 @@ import express from "express";
 import { getAuth } from "firebase-admin/auth";
 import { initializeApp } from "firebase-admin/app";
 import { generateAIContent } from "../../src/genkit-service.js";
-import fetch from "node-fetch"; // Make sure to use standard fetch or node-fetch
 
 initializeApp({ projectId: "crafti-up" });
 

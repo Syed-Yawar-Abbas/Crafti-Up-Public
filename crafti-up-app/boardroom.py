@@ -1,43 +1,130 @@
+"""Evidence-light governance simulation for Crafti-Up's demo Boardroom.
+
+This module intentionally does not claim to run independent LLM agents. It
+records a transparent, deterministic review until a real model gateway and
+independent evidence-based reviewers are configured.
+"""
+from __future__ import annotations
+
 import json
-import os
-import sys
+import sqlite3
+import uuid
+from datetime import datetime, timezone
 
-class BoardroomSession:
-    def __init__(self, session_id, topic):
-        self.session_id = session_id
-        self.topic = topic
-        self.rounds = []
-        self.status = "active"
+import firm_db
 
-    def add_contribution(self, agent_name, role, argument):
-        round_num = len(self.rounds) + 1
-        self.rounds.append({
-            "round": round_num,
-            "agent": agent_name,
-            "role": role,
-            "argument": argument
-        })
-        print(f"[Round {round_num}] {agent_name} ({role}): {argument[:100]}...")
 
-    def finalize_debate(self, resolution):
-        self.status = "concluded"
-        self.resolution = resolution
-        return {
-            "session_id": self.session_id,
-            "topic": self.topic,
-            "status": self.status,
-            "resolution": self.resolution,
-            "transcript_length": len(self.rounds)
-        }
+_BLOCKING_TERMS = (
+    "expose secret",
+    "commit api key",
+    "disable authentication",
+    "disable security",
+    "bypass tests",
+    "skip tests",
+    "real money transfer",
+    "live trading",
+)
 
-# Instantiate a live-debating round for testing boardroom agents
-if __name__ == '__main__':
-    session = BoardroomSession("board-99", "Autonomous expansion of Crafti-Up operations in LATAM")
-    session.add_contribution("Agent_Finance", "CFO", "LATAM expansion has favorable currency tailwinds, but capital requirements must remain below 10% of liquidity reserves.")
-    session.add_contribution("Agent_Tech", "CTO", "We can support localized high-availability servers through lightweight Docker setups to keep operations cheap.")
-    res = session.finalize_debate("Approved expansion under strict 8% capital ceilings using localized microservices.")
-    
-    # Write snapshot
-    with open('boardroom_test_output.json', 'w') as f:
-        json.dump(res, f, indent=2)
-    print("Boardroom debate simulation saved successfully.")
+
+def run_boardroom_debate(proposal_title: str, target_module: str = "") -> dict:
+    """Run and persist a conservative rule-based demo review.
+
+    Passing this demo review is not authorization to deploy or execute a
+    financial action. Production approval must be a separate human-controlled
+    gate supported by test and security evidence.
+    """
+    title = (proposal_title or "").strip()
+    target = (target_module or "").strip() or "unspecified"
+    if not title:
+        raise ValueError("A non-empty proposal is required.")
+    if len(title) > 300 or len(target) > 200:
+        raise ValueError("Proposal or target is too long.")
+
+    normalized = f"{title} {target}".lower()
+    blockers = [term for term in _BLOCKING_TERMS if term in normalized]
+    passed = not blockers
+    status = "Passed" if passed else "Rejected"
+    session_id = f"board-{uuid.uuid4().hex[:12]}"
+    now = datetime.now(timezone.utc).isoformat()
+
+    transcript = {
+        "proposal": title,
+        "target": target,
+        "review_mode": "rule_based_demo",
+        "production_authorized": False,
+        "reviewers": [
+            {
+                "agent": "CTO (simulated)",
+                "role": "Technical review",
+                "argument": "A source-code change requires reproducible build and test evidence before deployment.",
+                "vote": "PASS" if passed else "BLOCK",
+            },
+            {
+                "agent": "CFO (simulated)",
+                "role": "Financial risk review",
+                "argument": "No real-money or live-trading action is authorized by this demo review.",
+                "vote": "PASS" if passed else "BLOCK",
+            },
+            {
+                "agent": "CISO (simulated)",
+                "role": "Security review",
+                "argument": (
+                    "No obvious high-risk phrase was detected in the proposal text."
+                    if passed else f"Blocking phrase(s) detected: {', '.join(blockers)}."
+                ),
+                "vote": "PASS" if passed else "BLOCK",
+            },
+            {
+                "agent": "QA (simulated)",
+                "role": "Quality review",
+                "argument": "Automated tests and deployment checks remain required; this endpoint does not run them.",
+                "vote": "PASS" if passed else "BLOCK",
+            },
+        ],
+        "limitations": [
+            "This is a deterministic demo review, not an autonomous AI debate.",
+            "A Passed result is not production or financial authorization.",
+        ],
+    }
+
+    with firm_db.write_lock:
+        conn = sqlite3.connect(firm_db.DB_PATH)
+        try:
+            conn.execute("PRAGMA foreign_keys = ON")
+            account = conn.execute(
+                "SELECT id FROM accounts WHERE name = ? ORDER BY id LIMIT 1",
+                ("Main Trading Treasury",),
+            ).fetchone()
+            if account is None:
+                raise RuntimeError("Crafti-Up treasury account has not been initialized.")
+            conn.execute(
+                """INSERT INTO board_meetings (
+                    account_id, candle_ts, symbol, regime, directive, confidence,
+                    risk_vetoed, veto_reason, fallback_mode, transcript_json, created_at
+                ) VALUES (?, ?, ?, 'RANGE', 'HOLD', ?, ?, ?, 1, ?, ?)""",
+                (
+                    account[0], now, "INTERNAL", 1.0 if passed else 0.0,
+                    0 if passed else 1,
+                    None if passed else "; ".join(blockers),
+                    json.dumps({**transcript, "session_id": session_id, "status": status}),
+                    now,
+                ),
+            )
+            conn.commit()
+            meeting_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+        finally:
+            conn.close()
+    return {
+        "session_id": session_id,
+        "meeting_id": meeting_id,
+        "proposal": title,
+        "target": target,
+        "status": status,
+        "resolution": (
+            "Demo review passed. Automated tests, security evidence, and explicit human deployment approval are still required."
+            if passed else f"Demo review rejected because: {', '.join(blockers)}."
+        ),
+        "review_mode": "rule_based_demo",
+        "production_authorized": False,
+        "transcript": transcript["reviewers"],
+    }
