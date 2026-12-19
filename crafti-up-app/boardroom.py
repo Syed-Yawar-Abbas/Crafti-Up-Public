@@ -52,7 +52,7 @@ def run_boardroom_debate(proposal_title: str, target_module: str):
 
     # Create board_meetings table if not exists
     cursor.execute("""
-        CREATE TABLE IF NOT EXISTS board_meetings (
+        CREATE TABLE IF NOT EXISTS boardroom_debates (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             agenda_topic TEXT,
             discussion_summary TEXT,
@@ -61,7 +61,7 @@ def run_boardroom_debate(proposal_title: str, target_module: str):
     """)
     
     cursor.execute("""
-        INSERT INTO board_meetings (agenda_topic, discussion_summary, created_at)
+        INSERT INTO boardroom_debates (agenda_topic, discussion_summary, created_at)
         VALUES (?, ?, ?)
     """, (proposal_title, json.dumps(discussion_log), datetime.utcnow().isoformat()))
     

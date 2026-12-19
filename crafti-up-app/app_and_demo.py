@@ -25,9 +25,27 @@ from departments_engine import MultiDepartmentEngine
 app = FastAPI(title="Crafti Up Bank Command Dashboard", version="2.2")
 APP_DIR = Path(__file__).resolve().parent
 
+from fastapi.staticfiles import StaticFiles
+app.mount("/assets", StaticFiles(directory=APP_DIR / "assets"), name="assets")
+
 @app.get("/", include_in_schema=False)
 def dashboard():
     return FileResponse(APP_DIR / "dashboard.html")
+
+def _page(name: str):
+    return FileResponse(APP_DIR / "pages" / f"{name}.html")
+
+@app.get("/directory", include_in_schema=False)
+def page_directory():
+    return _page("directory")
+
+@app.get("/treasury", include_in_schema=False)
+def page_treasury():
+    return _page("treasury")
+
+@app.get("/boardroom", include_in_schema=False)
+def page_boardroom():
+    return _page("boardroom")
 
 # --- Pydantic Schemas for Dashboard endpoints ---
 class DepositRequest(BaseModel):
