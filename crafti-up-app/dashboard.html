@@ -1,496 +1,117 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Crafti-Up Corporate Command</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js for beautiful graphs -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        .sidebar-item-active { background-color: #374151; border-left: 4px solid #3b82f6; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crafti-Up — treasury, banking and boardroom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
 </head>
-<body class="bg-gray-900 text-gray-100 font-sans">
-    <div class="flex h-screen overflow-hidden">
-        <!-- SIDEBAR -->
-        <aside class="w-64 bg-gray-800 flex flex-col justify-between">
-            <div class="p-6">
-                <div class="flex items-center space-x-3 mb-8">
-                    <div class="bg-blue-600 p-2 rounded-lg"><i class="fa-solid fa-building-columns text-xl"></i></div>
-                    <span class="text-xl font-bold tracking-wider">CRAFTI-UP</span>
-                </div>
-                <nav class="space-y-2">
-                    <a href="/" class="w-full flex items-center space-x-3 text-left py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-gray-300"><i class="fa-solid fa-circle-nodes w-5"></i> <span>Agent Map (Home)</span></a>
-                    <button onclick="switchTab('org')" id="btn-org" class="sidebar-item-active w-full flex items-center space-x-3 text-left py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-gray-300">
-                        <i class="fa-solid fa-sitemap w-5"></i> <span>Treasury Overview</span>
-                    </button>
-                    <button onclick="switchTab('bank')" id="btn-bank" class="w-full flex items-center space-x-3 text-left py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-gray-300">
-                        <i class="fa-solid fa-wallet w-5"></i> <span>Banking & Treasury</span>
-                    </button>
-                    <button onclick="switchTab('boardroom')" id="btn-boardroom" class="w-full flex items-center space-x-3 text-left py-2.5 px-4 rounded transition duration-200 hover:bg-gray-700 text-gray-300">
-                        <i class="fa-solid fa-gavel w-5"></i> <span>Boardroom Discussion</span>
-                    </button>
-                </nav>
-            </div>
-            
-            <!-- YAWAR VOICE ASSISTANT CONTAINER (FIXED AT BOTTOM OF SIDEBAR) -->
-            <div class="p-4 border-t border-gray-700 bg-gray-900/50">
-                <div class="flex items-center space-x-2 mb-2">
-                    <div class="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse"></div>
-                    <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Yawar (Operations)</span>
-                </div>
-                <div class="bg-gray-800 p-2.5 rounded border border-gray-700">
-                    <div id="yawar-log" class="text-xs text-gray-300 h-16 overflow-y-auto mb-2 font-mono scrollbar-thin">Say or type 'Hello' to begin.</div>
-                    <div class="flex space-x-1">
-                        <input type="text" id="yawar-input" placeholder="Ask Yawar..." class="bg-gray-950 border border-gray-700 text-xs text-white rounded px-2 py-1 flex-1 focus:outline-none focus:border-blue-500" onkeydown="if(event.key === 'Enter') sendYawarText()">
-                        <button onclick="toggleYawarVoice()" id="yawar-mic-btn" class="bg-blue-600 hover:bg-blue-500 p-1.5 rounded text-white text-xs flex items-center justify-center w-8" title="Record Mic">
-                            <i class="fa-solid fa-microphone" id="yawar-mic-icon"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </aside>
+<body>
+<header class="top">
+ <a class="mark" href="/">Crafti-Up<sup>agents</sup></a>
+ <nav class="nav" id="nav"><a href="/">Agent Map</a><a href="/console#org" data-v="org">Treasury</a><a href="/console#bank" data-v="bank">Banking</a><a href="/console#boardroom" data-v="boardroom">Boardroom</a></nav>
+ <div class="src" id="src"><i></i><span>Connecting…</span></div>
+</header>
+<main>
+<section class="view" id="v-org">
+ <h1>Treasury</h1>
+ <p class="lede" id="org-lede"><span class="skeleton" style="display:block;width:50%"></span></p>
+ <div class="grid g4" id="stats"></div>
+ <div class="grid g2" style="margin-top:16px">
+  <div class="card"><h2>Cash balance over time</h2><div id="spark"></div></div>
+  <div class="card"><h2>Runtime bots by department</h2><div id="bots"></div></div>
+ </div>
+ <div class="card" style="margin-top:16px"><h2>Latest ledger entries</h2><div class="tablewrap" id="ledger"></div></div>
+</section>
 
-        <!-- MAIN CONTENT AREA WITH MULTI-PAGE TABBING -->
-        <main class="flex-1 flex flex-col overflow-y-auto bg-gray-950 p-8">
-            
-            <!-- TAB 1: ORIGINAL ORG DIRECTORY (KEPT ENTIRELY AS IS) -->
-            <div id="tab-org" class="space-y-6">
-                <div class="flex justify-between items-center mb-4">
-                    <h1 class="text-2xl font-bold text-white">Organization Directory Map</h1>
-                    <span class="bg-blue-900/60 text-blue-300 border border-blue-800 text-xs px-3 py-1 rounded-full">Active System Mode</span>
-                </div>
-                
-                <div class="bg-gray-800 border border-gray-700 rounded-xl p-6">
-                    <h2 class="text-xl font-bold mb-4 text-white">Interactive Org Map</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <!-- CyberSec Department -->
-                        <div class="bg-gray-900/80 p-5 rounded-lg border border-gray-800">
-                            <div class="flex justify-between items-center mb-3">
-                                <span class="text-sm font-bold text-blue-400">CYBERSEC</span>
-                                <span class="text-xs bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded">HEALTHY</span>
-                            </div>
-                            <p class="text-xs text-gray-400 mb-4">Manages cryptographic hash-chain audits and ledger integrity verification checks.</p>
-                            <div class="text-sm font-semibold text-white">Supervisor Bot: Sarah</div>
-                        </div>
-                        <!-- Finance Department -->
-                        <div class="bg-gray-900/80 p-5 rounded-lg border border-gray-800">
-                            <div class="flex justify-between items-center mb-3">
-                                <span class="text-sm font-bold text-purple-400">FINANCE & TREASURY</span>
-                                <span class="text-xs bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded">ACTIVE</span>
-                            </div>
-                            <p class="text-xs text-gray-400 mb-4">Balances automated asset accounts, tracks allocations and limits drawdown ratios.</p>
-                            <div class="text-sm font-semibold text-white">Supervisor Bot: Zack</div>
-                        </div>
-                        <!-- Boardroom Department -->
-                        <div class="bg-gray-900/80 p-5 rounded-lg border border-gray-800">
-                            <div class="flex justify-between items-center mb-3">
-                                <span class="text-sm font-bold text-amber-400">BOARDROOM</span>
-                                <span class="text-xs bg-blue-950 text-blue-400 px-2 py-0.5 rounded">STANDBY</span>
-                            </div>
-                            <p class="text-xs text-gray-400 mb-4">Coordinates multi-agent proposal voting matrices and executive decision logs.</p>
-                            <div class="text-sm font-semibold text-white">Supervisor Bot: Yawar</div>
-                        </div>
-                    </div>
-                </div>
+<section class="view" id="v-bank" hidden>
+ <h1>Banking</h1>
+ <p class="lede">Record a deposit on the hash-chained ledger. A 1% fee is deducted and the treasury is credited with the net amount. Settlement is simulated; no real money moves.</p>
+ <div class="grid g2">
+  <form class="card" id="payform" novalidate>
+   <h2>New deposit</h2>
+   <label for="gw">Channel</label>
+   <select id="gw"><option>Meezan Bank</option><option>NayaPay</option><option>Stripe Integration</option></select>
+   <label for="amt">Amount (USD)</label>
+   <input id="amt" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" value="250" required>
+   <p class="mute" id="fee" style="margin:-4px 0 14px"></p>
+   <button class="btn" id="paybtn" type="submit">Record deposit</button>
+   <div id="receipt" aria-live="polite"></div>
+  </form>
+  <div class="card"><h2>Ledger</h2><div id="ledger2" class="tablewrap"></div>
+   <p style="margin:14px 0 0"><button class="btn ghost" id="verify">Verify hash chain</button> <span id="vres" class="mute"></span></p></div>
+ </div>
+</section>
 
-                <!-- Traditional Charts & Allocation Overview -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div class="bg-gray-800 border border-gray-700 p-6 rounded-xl">
-                        <h3 class="text-lg font-bold mb-4 text-white">Treasury Growth & Capital Allocation</h3>
-                        <canvas id="treasuryChart" class="w-full h-64"></canvas>
-                    </div>
-                    <div class="bg-gray-800 border border-gray-700 p-6 rounded-xl">
-                        <h3 class="text-lg font-bold mb-4 text-white">Bot Capital Investments</h3>
-                        <canvas id="botAllocationChart" class="w-full h-64"></canvas>
-                    </div>
-                </div>
-
-                <!-- Ledger Table Container -->
-                <div class="bg-gray-800 border border-gray-700 p-6 rounded-xl">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-bold text-white">Chained Ledger History</h3>
-                        <button onclick="verifyLedgerIntegrity()" class="bg-teal-600 hover:bg-teal-500 text-white text-xs px-3 py-1.5 rounded font-semibold transition">
-                            <i class="fa-solid fa-shield-halved mr-1.5"></i>Verify Cryptographic Integrity
-                        </button>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="border-b border-gray-700 text-gray-400 text-xs font-semibold tracking-wider">
-                                    <th class="pb-3">Seq</th>
-                                    <th class="pb-3">Symbol</th>
-                                    <th class="pb-3">Type</th>
-                                    <th class="pb-3">Price</th>
-                                    <th class="pb-3">Cash Delta</th>
-                                    <th class="pb-3">Running Balance</th>
-                                    <th class="pb-3">Cryptographic Hash</th>
-                                </tr>
-                            </thead>
-                            <tbody id="ledger-rows">
-                                <tr class="border-b border-gray-800/60 hover:bg-gray-800/30 text-sm">
-                                    <td class="py-3 text-blue-400 font-mono">#2</td>
-                                    <td>BTC/USD</td>
-                                    <td><span class="bg-red-950 text-red-400 px-2 py-0.5 rounded text-xs">BUY</span></td>
-                                    <td>$96,000.00</td>
-                                    <td class="text-red-400">-$960,240.00</td>
-                                    <td>$1,039,760.00</td>
-                                    <td class="font-mono text-gray-500 text-xs">91c4f67388cb70d1...</td>
-                                </tr>
-                                <tr class="border-b border-gray-800/60 hover:bg-gray-800/30 text-sm">
-                                    <td class="py-3 text-blue-400 font-mono">#1</td>
-                                    <td>USD</td>
-                                    <td><span class="bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded text-xs">DEPOSIT</span></td>
-                                    <td>$1.00</td>
-                                    <td class="text-emerald-400">+$2,000,000.00</td>
-                                    <td>$2,000,000.00</td>
-                                    <td class="font-mono text-gray-500 text-xs">97e0f97d8bda5e95...</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 2: BANK & PAYMENT INTEGRATION (STRIPE / MEEZAN / NAYAPAY DIRECT PIPELINES) -->
-            <div id="tab-bank" class="hidden space-y-6">
-                <div class="flex justify-between items-center mb-4">
-                    <h1 class="text-2xl font-bold text-white">Bank & Payment Integration Gateway</h1>
-                    <span class="bg-emerald-950 text-emerald-400 border border-emerald-800 text-xs px-3 py-1 rounded-full">Real Production Flow</span>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Gateway Panel -->
-                    <div class="bg-gray-800 border border-gray-700 p-6 rounded-xl col-span-1">
-                        <h3 class="text-lg font-bold mb-4 text-white">Process Real Payment</h3>
-                        <div class="space-y-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-400 mb-1.5">SELECT PAY CHANNEL</label>
-                                <select id="bank-gateway" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
-                                    <option value="Meezan Bank">Meezan Bank (Production Direct API)</option>
-                                    <option value="NayaPay">NayaPay Checkout (E-Wallet Real)</option>
-                                    <option value="Stripe Integration">Stripe Backend Intent (Live Ledger Write)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-400 mb-1.5">TRANSACTION VALUE (USD)</label>
-                                <input type="number" id="bank-amount" value="250.00" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
-                            </div>
-                            <button onclick="executeBankPayment()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded text-sm transition duration-150">
-                                Initialize Payment Flow
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Secure Audit Response Ledger Terminal -->
-                    <div class="bg-gray-800 border border-gray-700 p-6 rounded-xl col-span-2">
-                        <h3 class="text-lg font-bold mb-3 text-white">Cryptographic Double-Entry Terminal</h3>
-                        <p class="text-xs text-gray-400 mb-4">Real-time execution responses verifying database block hash additions and transaction ledger sequence keys.</p>
-                        <div id="bank-log-display" class="bg-gray-950 text-emerald-400 font-mono text-xs p-4 rounded-lg h-52 overflow-y-auto border border-gray-800">
-                            [SYSTEM GATEWAY STATUS: STANDBY]
-                            
-> Waiting to process real-money payment intents without dummy data seeds...
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- TAB 3: BOARDROOM SIMULATOR -->
-            <div id="tab-boardroom" class="hidden space-y-6">
-                <div class="flex justify-between items-center mb-4">
-                    <h1 class="text-2xl font-bold text-white">Autonomous Boardroom Engine</h1>
-                    <span class="bg-purple-950 text-purple-400 border border-purple-800 text-xs px-3 py-1 rounded-full">Multi-Agent Debate Matrix</span>
-                </div>
-
-                <div class="bg-gray-800 border border-gray-700 p-6 rounded-xl">
-                    <h3 class="text-lg font-bold mb-2 text-white">Simulate Corporate Proposals</h3>
-                    <p class="text-xs text-gray-400 mb-6">Generate real debates where active database agents express competing arguments, analyze system security standards, and cast executive votes.</p>
-                    
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-400 mb-1.5">PROPOSAL AGENDA</label>
-                            <input type="text" id="proposal-title" value="Upgrade Production Stripe API Layer to v1.13" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-400 mb-1.5">TARGET INTEGRATION FILE</label>
-                            <input type="text" id="proposal-target" value="payments.py" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
-                        </div>
-                    </div>
-
-                    <button onclick="triggerBoardroomDebate()" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-6 py-2.5 rounded text-sm transition">
-                        Execute Autonomous Meeting
-                    </button>
-                </div>
-
-                <!-- Autonomous Debate Outputs -->
-                <div class="bg-gray-800 border border-gray-700 p-6 rounded-xl">
-                    <h3 class="text-lg font-bold mb-4 text-white">Meeting Transcript & Resolution</h3>
-                    <div id="boardroom-debate-container" class="space-y-4">
-                        <div class="text-gray-400 text-sm italic">No meeting simulation run yet. Click 'Execute Autonomous Meeting' to fetch real debate streams.</div>
-                    </div>
-                </div>
-            </div>
-
-        </main>
-    </div>
-
-    <!-- Tab Switching Navigation Controller Script -->
-    <script>
-        function switchTab(tabId) {
-            if (!document.getElementById('tab-' + tabId)) tabId = 'org';
-            history.replaceState(null, '', '#' + tabId);
-            document.getElementById('tab-org').classList.add('hidden');
-            document.getElementById('tab-bank').classList.add('hidden');
-            document.getElementById('tab-boardroom').classList.add('hidden');
-
-            document.getElementById('btn-org').classList.remove('sidebar-item-active');
-            document.getElementById('btn-bank').classList.remove('sidebar-item-active');
-            document.getElementById('btn-boardroom').classList.remove('sidebar-item-active');
-
-            document.getElementById('tab-' + tabId).classList.remove('hidden');
-            document.getElementById('btn-' + tabId).classList.add('sidebar-item-active');
-        }
-
-        window.addEventListener('DOMContentLoaded', () => switchTab(location.hash.slice(1) || 'org'));
-        // YAWAR VOICE CHAT LOGIC
-        let recognition;
-        let isRecording = false;
-
-        function logYawar(msg, isUser=false) {
-            const logEl = document.getElementById('yawar-log');
-            const line = document.createElement('div');
-            line.className = isUser ? "text-blue-400 font-semibold mt-1" : "text-emerald-400 mt-1";
-            line.innerText = (isUser ? "You: " : "Yawar: ") + msg;
-            logEl.appendChild(line);
-            logEl.scrollTop = logEl.scrollHeight;
-        }
-
-        function sendYawarText() {
-            const inputEl = document.getElementById('yawar-input');
-            const text = inputEl.value.trim();
-            if(!text) return;
-            
-            logYawar(text, true);
-            inputEl.value = "";
-
-            fetch('/api/voice/command', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ transcript: text })
-            })
-            .then(res => res.json())
-            .then(data => {
-                logYawar(data.spoken_response); CraftiVoice.speak(data.spoken_response);
-            })
-            .catch(err => {
-                logYawar("Error communicating with Yawar.");
-            });
-        }
-
-        function toggleYawarVoice() {
-            if (isRecording) {
-                stopRecording();
-            } else {
-                startRecording();
-            }
-        }
-
-        function startRecording() {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) {
-                logYawar("Speech recognition is not supported in this browser.");
-                return;
-            }
-            recognition = new SpeechRecognition();
-            recognition.continuous = false;
-            recognition.lang = 'en-US';
-            recognition.interimResults = false;
-
-            recognition.onstart = () => {
-                isRecording = true;
-                document.getElementById('yawar-mic-btn').className = "bg-red-600 hover:bg-red-500 p-1.5 rounded text-white text-xs flex items-center justify-center w-8 animate-pulse";
-                logYawar("Listening... (Speak now)");
-            };
-
-            recognition.onresult = (event) => {
-                const speechResult = event.results[0][0].transcript;
-                logYawar(speechResult, true);
-                
-                fetch('/api/voice/command', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ transcript: speechResult })
-                })
-                .then(res => res.json())
-                .then(data => {
-                    logYawar(data.spoken_response); CraftiVoice.speak(data.spoken_response);
-                });
-            };
-
-            recognition.onerror = (e) => {
-                logYawar("Speech error: " + e.error);
-                stopRecording();
-            };
-
-            recognition.onend = () => {
-                stopRecording();
-            };
-
-            recognition.start();
-        }
-
-        function stopRecording() {
-            isRecording = false;
-            document.getElementById('yawar-mic-btn').className = "bg-blue-600 hover:bg-blue-500 p-1.5 rounded text-white text-xs flex items-center justify-center w-8";
-            if (recognition) {
-                try { recognition.stop(); } catch(e){}
-            }
-        }
-
-        // BANKING INTERFACE PAYMENTS PIPELINE
-        function executeBankPayment() {
-            const amount = parseFloat(document.getElementById('bank-amount').value);
-            const gateway = document.getElementById('bank-gateway').value;
-            const logDisplay = document.getElementById('bank-log-display');
-            
-            logDisplay.innerHTML += `
-
-[INITIALIZING PAYMENT] Transferring $${amount.toFixed(2)} USD via ${gateway}...`;
-            logDisplay.scrollTop = logDisplay.scrollHeight;
-
-            fetch('/api/payment/process', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ amount: amount, gateway: gateway })
-            })
-            .then(res => {
-                if (!res.ok) throw new Error("Server responded with error status");
-                return res.json();
-            })
-            .then(data => {
-                logDisplay.innerHTML += `
-
-[STATUS SUCCESS] Real Ledger Write Confirmed:
-- Transaction ID: ${data.reference_id}
-- Assigned Chain Ledger Seq: #${data.ledger_seq}
-- Value Settled: $${data.amount} USD
-- Cryptographic double-entry block successfully chained.`;
-                logDisplay.scrollTop = logDisplay.scrollHeight;
-                // Refresh original ledger view too!
-                verifyLedgerIntegrity();
-            })
-            .catch(err => {
-                logDisplay.innerHTML += `
-
-[STATUS ERROR] Gateway verification aborted: ${err.message}`;
-                logDisplay.scrollTop = logDisplay.scrollHeight;
-            });
-        }
-
-        // BOARDROOM SIMULATOR DEBATES TRIGGER
-        function triggerBoardroomDebate() {
-            const prop = document.getElementById('proposal-title').value;
-            const target = document.getElementById('proposal-target').value;
-            const container = document.getElementById('boardroom-debate-container');
-            
-            container.innerHTML = `<div class="text-purple-400 font-semibold animate-pulse">Simulating autonomous agent consultation, compiling votes...</div>`;
-            
-            fetch(`/api/boardroom/debate?proposal=${encodeURIComponent(prop)}&target=${encodeURIComponent(target)}`)
-                .then(res => res.json())
-                .then(data => {
-                    let debateHtml = `
-                        <div class="bg-gray-900 border border-gray-800 p-6 rounded-lg mb-6">
-                            <div class="flex justify-between items-center mb-4">
-                                <h4 class="text-lg font-bold text-white">Proposal: ${data.proposal}</h4>
-                                <span class="px-3 py-1 rounded-full text-xs font-bold ${data.status === 'Passed' ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-red-950 text-red-400 border border-red-800'}">
-                                    Decision: ${data.status}
-                                </span>
-                            </div>
-                            <div class="space-y-4 mb-6">
-                    `;
-                    
-                    data.debate.forEach(node => {
-                        let voteBadge = '';
-                        if (node.vote === 'APPROVE') voteBadge = `<span class="text-emerald-400 text-xs font-bold bg-emerald-950/60 border border-emerald-800/80 px-2 py-0.5 rounded"><i class="fa-solid fa-check mr-1"></i>Approve</span>`;
-                        else if (node.vote === 'REJECT') voteBadge = `<span class="text-red-400 text-xs font-bold bg-red-950/60 border border-red-800/80 px-2 py-0.5 rounded"><i class="fa-solid fa-xmark mr-1"></i>Reject</span>`;
-                        else voteBadge = `<span class="text-yellow-400 text-xs font-bold bg-yellow-950/60 border border-yellow-800/80 px-2 py-0.5 rounded"><i class="fa-solid fa-minus mr-1"></i>Abstain</span>`;
-
-                        debateHtml += `
-                            <div class="border-l-4 border-blue-500 pl-4 py-1">
-                                <p class="text-sm text-gray-300 font-medium">${node.statement}</p>
-                                <div class="mt-2 flex items-center space-x-2">
-                                    <span class="text-xs text-gray-500">Vote Cast:</span>
-                                    ${voteBadge}
-                                </div>
-                            </div>
-                        `;
-                    });
-                    
-                    debateHtml += `</div></div>`;
-                    container.innerHTML = debateHtml;
-                })
-                .catch(err => {
-                    container.innerHTML = `<div class="text-red-400 p-4 border border-red-800 rounded">Error triggering boardroom debate: ${err}</div>`;
-                });
-        }
-
-        // ORIGINAL VERIFY LEDGER INTEGRITY LOGIC (RE-ADAPTED PRESERVING MAIN INVARIANT)
-        function verifyLedgerIntegrity() {
-            const rowsContainer = document.getElementById('ledger-rows');
-            fetch('/api/ledger')
-                .then(res => res.json())
-                .then(data => {
-                    if(data.integrity_pass) {
-                        alert("Ledger verified successfully! Hash chain matches signature perfectly.");
-                    } else {
-                        alert("Ledger validation error: " + data.message);
-                    }
-                })
-                .catch(err => {
-                    console.log("Offline simulation verification.");
-                });
-        }
-
-        // Dummy Chart initializations so we don't crash original elements
-        const ctx1 = document.getElementById('treasuryChart').getContext('2d');
-        new Chart(ctx1, {
-            type: 'line',
-            data: {
-                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-                datasets: [{
-                    label: 'Treasury Capital Growth ($)',
-                    data: [2000000, 2050000, 2120000, 2200000, 2180000, 2250000],
-                    borderColor: '#3b82f6',
-                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                    tension: 0.4
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false
-            }
-        });
-
-        const ctx2 = document.getElementById('botAllocationChart').getContext('2d');
-        new Chart(ctx2, {
-            type: 'doughnut',
-            data: {
-                labels: ['CyberSec Allocation', 'Trading Systems', 'Boardroom Reserve'],
-                datasets: [{
-                    data: [35, 45, 20],
-                    backgroundColor: ['#60a5fa', '#a78bfa', '#fbbf24']
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false
-            }
-        });
-    </script>
-<script src="/voice.js"></script>
+<section class="view" id="v-boardroom" hidden>
+ <h1>Boardroom</h1>
+ <p class="lede">Active department managers read a proposal, argue from their remit and vote. Every meeting is saved.</p>
+ <div class="grid g2">
+  <form class="card" id="debform">
+   <h2>New proposal</h2>
+   <label for="ptitle">Proposal</label><input id="ptitle" value="Upgrade the Stripe payments layer" maxlength="200" required>
+   <label for="ptarget">Target module</label><input id="ptarget" value="payments.py" maxlength="120">
+   <button class="btn" id="debbtn" type="submit">Convene the board</button>
+  </form>
+  <div class="card"><h2>Transcript</h2><div id="transcript"><p class="empty">No meeting run yet.</p></div></div>
+ </div>
+ <div class="card" style="margin-top:16px"><h2>Past meetings</h2><div id="meetings" class="tablewrap"></div></div>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const VIEWS=['org','bank','boardroom'];
+function show(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='org';
+ VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
+ document.querySelectorAll('#nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ document.title='Crafti-Up — '+{org:'Treasury',bank:'Banking',boardroom:'Boardroom'}[v]}
+addEventListener('hashchange',show);show();
+async function api(url,opt){const r=await fetch(url,opt);let d=null;try{d=await r.json()}catch(e){}
+ if(!r.ok)throw new Error((d&&(typeof d.detail==='string'?d.detail:(d.detail&&d.detail[0]&&d.detail[0].msg)))||('Request failed ('+r.status+')'));return d}
+function ledgerTable(rows){if(!rows.length)return'<p class="empty">No transactions yet. Record a deposit under Banking.</p>';
+ return'<table><thead><tr><th>#</th><th>Type</th><th class="n">Cash</th><th class="n">Balance</th><th>When</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r.seq_no}</td><td>${esc(r.entry_type)}</td><td class="n ${r.cash_delta<0?'bad':'ok'}">${usd(r.cash_delta)}</td><td class="n">${usd(r.running_cash_balance)}</td><td class="mute">${esc((r.created_at||'').replace('T',' ').slice(0,16))}</td></tr>`).join('')+'</tbody></table>'}
+function spark(rows){if(rows.length<2)return'<p class="empty">The chart appears after two ledger entries.</p>';
+ const v=rows.map(r=>r.running_cash_balance).reverse(),mn=Math.min(...v),mx=Math.max(...v),w=400,h=120,sp=mx-mn||1;
+ const pts=v.map((y,i)=>`${(i/(v.length-1)*w).toFixed(1)},${(h-8-(y-mn)/sp*(h-16)).toFixed(1)}`).join(' ');
+ return`<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Cash balance over the last ${v.length} entries"><polyline points="${pts}" fill="none" stroke="var(--core)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="mute">${usd(mn)} to ${usd(mx)} over the last ${v.length} entries</div>`}
+async function loadOrg(){
+ try{const [d,ver]=await Promise.all([api('/api/dashboard'),api('/api/ledger/verify')]);
+  const a=d.account||{},ok=ver.integrity_pass,total=(a.unallocated_cash||0)+(a.allocated_cash||0);
+  $('#src').className='src live';$('#src span').textContent='Live · updated '+new Date().toLocaleTimeString();
+  $('#org-lede').innerHTML=`${esc(a.name||'No account')} in ${esc(a.mode||'—')} mode. <span>${d.bots.length} runtime bots, ${d.meeting_count} board meetings, ${d.ledger_count} ledger entries.</span>`;
+  $('#stats').innerHTML=[['Total cash',usd(total),a.currency||''],['Free cash',usd(a.unallocated_cash),'unallocated'],['Ledger',`<span class="${ok?'ok':'bad'}">${ok?'Intact':'Broken'}</span>`,esc(ver.message)],['Kill switch',`<span class="${a.kill_switch_active?'bad':'ok'}">${a.kill_switch_active?'Active':'Off'}</span>`,'trading '+(a.kill_switch_active?'halted':'permitted')]]
+   .map(([t,v,s])=>`<div class="card stat"><h2>${t}</h2><b>${v}</b><small>${s}</small></div>`).join('');
+  const by={};d.bots.forEach(b=>by[b.department]=(by[b.department]||0)+1);
+  $('#bots').innerHTML=Object.entries(by).map(([k,n])=>`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1a1630"><span>${esc(k.replace(/_/g,' '))}</span><span class="mute">${n}</span></div>`).join('')||'<p class="empty">No bots registered.</p>';
+  $('#ledger').innerHTML=ledgerTable(d.ledger);$('#spark').innerHTML=spark(d.ledger);
+ }catch(e){$('#src').className='src';$('#src span').textContent='Offline';$('#org-lede').textContent='Could not load data: '+e.message}
+}
+async function loadBank(){try{const l=await api('/api/ledger');$('#ledger2').innerHTML=ledgerTable(l.slice(0,10))}catch(e){$('#ledger2').innerHTML='<p class="empty bad">'+esc(e.message)+'</p>'}}
+function feeHint(){const a=parseFloat($('#amt').value);$('#fee').textContent=a>0?`Fee ${usd(a*.01)}, treasury receives ${usd(a*.99)}.`:'Enter an amount above zero.'}
+$('#amt').oninput=feeHint;feeHint();
+$('#payform').onsubmit=async e=>{e.preventDefault();const amount=parseFloat($('#amt').value),b=$('#paybtn'),r=$('#receipt');
+ if(!(amount>0)){r.innerHTML='<div class="receipt err">Enter an amount above zero.</div>';return}
+ b.disabled=true;
+ try{const d=await api('/api/payment/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount,gateway:$('#gw').value})});
+  r.innerHTML=`<div class="receipt"><b class="ok">Recorded</b><dl><dt>Reference</dt><dd>${esc(d.reference_id)}</dd><dt>Ledger entry</dt><dd>#${d.ledger_seq}</dd><dt>Amount</dt><dd>${usd(d.amount)}</dd><dt>Fee</dt><dd>${usd(d.fee)}</dd><dt>Net credited</dt><dd>${usd(d.net_credited)}</dd></dl></div>`;
+  loadBank();loadOrg()}
+ catch(err){r.innerHTML=`<div class="receipt err"><b class="bad">Not recorded</b><br>${esc(err.message)}</div>`}
+ b.disabled=false};
+$('#verify').onclick=async()=>{try{const v=await api('/api/ledger/verify');$('#vres').className=v.integrity_pass?'ok':'bad';$('#vres').textContent=v.message}catch(e){$('#vres').textContent=e.message}};
+const VOTE={APPROVE:['ok','Approve'],REJECT:['bad','Reject'],ABSTAIN:['warn','Abstain']};
+function renderMeeting(m){const t=m.tally||{};return`<p><b>${esc(m.proposal)}</b> <span class="chip ${m.status==='Passed'?'ok':'bad'}">${esc(m.status)}</span> <span class="mute">${t.approve} approve · ${t.reject} reject · ${t.abstain} abstain</span></p>`+
+ m.debate.map(n=>{const v=VOTE[n.vote]||VOTE.ABSTAIN;return`<div class="speech" style="--c:var(--${v[0]})"><p>${esc(n.statement)}</p><small><span class="chip ${v[0]}">${v[1]}</span> ${esc((n.department||'').replace(/_/g,' '))}</small></div>`}).join('')}
+async function loadMeetings(){try{const ms=await api('/api/boardroom');
+ $('#meetings').innerHTML=ms.length?'<table><thead><tr><th>#</th><th>Proposal</th><th>Directive</th><th class="n">Agreement</th><th>When</th></tr></thead><tbody>'+ms.slice(0,15).map(m=>{const t=m.transcript;const p=t&&t.proposal?t.proposal:m.symbol;return`<tr><td>${m.id}</td><td>${esc(p)}</td><td>${esc(m.directive)}</td><td class="n">${Math.round(m.confidence*100)}%</td><td class="mute">${esc((m.candle_ts||'').replace('T',' ').slice(0,16))}</td></tr>`}).join('')+'</tbody></table>':'<p class="empty">The board has not met yet.</p>'}catch(e){$('#meetings').innerHTML='<p class="empty bad">'+esc(e.message)+'</p>'}}
+$('#debform').onsubmit=async e=>{e.preventDefault();const title=$('#ptitle').value.trim();if(!title){$('#transcript').innerHTML='<p class="bad">Enter a proposal first.</p>';return}
+ const b=$('#debbtn');b.disabled=true;$('#transcript').innerHTML='<div class="skeleton"></div>';
+ try{const m=await api(`/api/boardroom/debate?proposal=${encodeURIComponent(title)}&target=${encodeURIComponent($('#ptarget').value)}`);$('#transcript').innerHTML=renderMeeting(m);loadMeetings();loadOrg()}
+ catch(err){$('#transcript').innerHTML='<p class="bad">'+esc(err.message)+'</p>'}b.disabled=false};
+loadOrg();loadBank();loadMeetings();setInterval(()=>{if(!document.hidden)loadOrg()},30000);
+</script>
+<script src="/voice.js"></script><script>CraftiVoice.mount()</script>
 </body>
 </html>

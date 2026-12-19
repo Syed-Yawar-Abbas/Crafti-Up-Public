@@ -1,50 +1,64 @@
 # Production Payments Layer for Crafti Up
 import os
-import stripe
-import sqlite3
-from datetime import datetime
+import uuid
+from datetime import datetime, timezone
 import firm_db
 
+try:  # Stripe is optional: the ledger-backed gateways work without it.
+    import stripe
+except ImportError:  # pragma: no cover
+    stripe = None
+
+TREASURY_ACCOUNT = "Main Trading Treasury"
+GATEWAYS = ("Meezan Bank", "NayaPay", "Stripe Integration")
+MAX_AMOUNT = 1_000_000.0
+FEE_RATE = 0.01
+
 # Securely load Stripe keys
-stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "sk_test_mock_key")
+if stripe is not None:
+    stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "sk_test_mock_key")
 WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "whsec_mock")
 
 def create_mock_payment_intent(amount: float, gateway: str = "Meezan Bank"):
+    """Record a gateway deposit on the hash-chained ledger (simulated settlement).
+
+    The fee is deducted, so the treasury is credited with the net amount.
     """
-    Generates a production-ready real money mock payment intent or logs real transactions 
-    for bank channels like Meezan or NayaPay.
-    """
-    now_str = datetime.utcnow().isoformat()
-    ref_id = f"REAL-TXN-{gateway[:3].upper()}-{int(datetime.utcnow().timestamp())}"
-    
-    # Insert directly into ledger using the cryptographic chain
+    if gateway not in GATEWAYS:
+        raise ValueError(f"Unknown gateway '{gateway}'. Choose one of: {', '.join(GATEWAYS)}.")
+    if not isinstance(amount, (int, float)) or amount != amount or amount <= 0:
+        raise ValueError("Amount must be a positive number.")
+    if amount > MAX_AMOUNT:
+        raise ValueError(f"Amount exceeds the single-transaction limit of ${MAX_AMOUNT:,.0f}.")
+    amount = round(float(amount), 2)
+    fee = round(amount * FEE_RATE, 2)
+    net = round(amount - fee, 2)
+    account = firm_db.create_or_get_account(TREASURY_ACCOUNT)
+    ref_id = f"TXN-{gateway[:3].upper()}-{uuid.uuid4().hex[:10].upper()}"
     seq = firm_db.add_ledger_entry(
-        account_id=1,
-        bot_id=1,
+        account_id=account["id"],
+        bot_id=firm_db.get_system_bot_id(),
         entry_type="DEPOSIT",
-        cash_delta=amount,
+        cash_delta=net,
         invested_delta=0.0,
-        fee_amount=amount * 0.01,
+        fee_amount=fee,
         realized_pnl=0.0,
         symbol="USD",
         side="BUY",
         quantity=amount,
         price=1.0,
-        metadata={
-            "gateway": gateway,
-            "mode": "PRODUCTION_LIVE",
-            "reference_id": ref_id,
-            "status": "SETTLED"
-        },
-        client_order_id=ref_id
+        metadata={"gateway": gateway, "mode": "SIMULATED", "reference_id": ref_id, "status": "SETTLED"},
+        client_order_id=ref_id,
     )
     return {
         "status": "SUCCESS",
         "reference_id": ref_id,
         "ledger_seq": seq,
         "amount": amount,
+        "fee": fee,
+        "net_credited": net,
         "gateway": gateway,
-        "timestamp": now_str
+        "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
 def process_stripe_charge(account_id: int, session_id: str):
@@ -52,6 +66,8 @@ def process_stripe_charge(account_id: int, session_id: str):
     Retrieves a Stripe Checkout Session, processes real funds,
     and creates a cryptographically chained DEPOSIT ledger entry.
     """
+    if stripe is None:
+        return False, "Stripe SDK is not installed."
     try:
         session = stripe.checkout.Session.retrieve(session_id)
         if session.payment_status == "paid":
@@ -64,7 +80,7 @@ def process_stripe_charge(account_id: int, session_id: str):
             # Record the transaction securely in the ledger without test seeding
             firm_db.add_ledger_entry(
                 account_id=account_id,
-                bot_id=1,  # System bot id
+                bot_id=firm_db.get_system_bot_id(),
                 entry_type="DEPOSIT",
                 cash_delta=amount_usd,
                 invested_delta=0.0,
