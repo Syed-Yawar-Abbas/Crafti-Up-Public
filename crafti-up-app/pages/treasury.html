@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banking & Treasury — Crafti-Up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css"></head><body>
+<header class="top"><a class="mark" href="/">Crafti-Up<sup>agents</sup></a><nav class="nav" aria-label="Pages"><a href="/">Org Map</a><a href="/directory">Directory</a><a href="/treasury" aria-current="page">Banking &amp; Treasury</a><a href="/boardroom">Boardroom</a></nav><div class="pill" id="mode"><i></i><span>Connecting…</span></div></header>
+<main>
+
+<h1>Banking &amp; Treasury</h1><p class="lede">Account balances, the hash-chained ledger, and a payment form that writes to it.</p>
+<div class="grid kpis" id="kpis"></div>
+<div class="grid" style="grid-template-columns:minmax(280px,1fr) minmax(0,2fr);align-items:start" id="cols">
+ <section class="card"><h2>Process a payment</h2><p class="muted">Writes a deposit to the ledger.</p>
+  <form id="pay"><label for="gw" style="margin-top:0">Channel</label><select id="gw"><option>Meezan Bank</option><option>NayaPay</option><option>Stripe Integration</option></select>
+  <label for="amt">Amount (USD)</label><input id="amt" type="number" min="0.01" step="0.01" value="250.00" required>
+  <button class="btn full" id="go">Process payment</button></form></section>
+ <section class="card"><h2>Gateway log</h2><p class="muted">Responses from the payment endpoint.</p><div class="term" id="term" aria-live="polite"><span class="d">Standby. No payments processed in this session.</span></div></section>
+</div>
+<section class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>Ledger</h2><p class="muted" style="margin:0">Newest first. Each entry hashes the one before it.</p></div><button class="btn ghost" id="verify" style="margin:0">Verify integrity</button></div>
+<div class="scroll" style="margin-top:14px"><table><thead><tr><th>Seq</th><th>Type</th><th>Symbol</th><th class="num">Price</th><th class="num">Cash change</th><th class="num">Balance</th><th>Hash</th></tr></thead><tbody id="rows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody></table></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const usd=n=>(n<0?'-':'')+'$'+Math.abs(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function toast(t){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+
+const term=$('#term');
+function line(t,c){if(term.querySelector('.d'))term.innerHTML='';const s=document.createElement('div');if(c)s.className=c;s.textContent=t;term.appendChild(s);term.scrollTop=term.scrollHeight}
+async function load(){
+ const [o,l]=await Promise.all([fetch('/api/overview').then(r=>r.json()),fetch('/api/ledger').then(r=>r.json())]);
+ $('#mode').className='pill ok';$('#mode').lastChild.textContent=o.account_name+' · '+o.mode;
+ $('#kpis').innerHTML=[['Unallocated cash',usd(o.unallocated_cash)],['Allocated cash',usd(o.allocated_cash)],['Ledger entries',o.ledger_count],['Chain integrity',o.ledger_integrity?'Verified':'Broken',o.ledger_integrity?'ok':'bad']].map(k=>`<div class="card kpi"><small>${k[0]}</small><b class="${k[2]||''}">${k[1]}</b></div>`).join('');
+ $('#rows').innerHTML=l.length?l.map(e=>`<tr><td class="mono">#${e.seq_no}</td><td><span class="tag ${e.entry_type==='DEPOSIT'?'ok':''}">${esc(e.entry_type)}</span></td><td>${esc(e.symbol)}</td><td class="num">${usd(e.price)}</td><td class="num" style="color:${e.cash_delta<0?'var(--bad)':'var(--ok)'}">${e.cash_delta>0?'+':''}${usd(e.cash_delta)}</td><td class="num">${usd(e.running_cash_balance)}</td><td class="mono" title="${esc(e.entry_hash)}">${esc(String(e.entry_hash).slice(0,14))}…</td></tr>`).join(''):'<tr><td colspan="7" class="empty">No ledger entries yet. Process a payment to create the first one.</td></tr>';
+ return o}
+$('#verify').onclick=async()=>{const o=await fetch('/api/overview').then(r=>r.json());toast(o.ledger_integrity?'Ledger verified: hash chain intact.':'Ledger check failed: '+o.integrity_message);load()};
+$('#pay').onsubmit=async e=>{e.preventDefault();const amount=parseFloat($('#amt').value),gateway=$('#gw').value,b=$('#go');if(!(amount>0))return;b.disabled=true;
+ line(`Sending ${usd(amount)} via ${gateway}…`,'d');
+ try{const r=await fetch('/api/payment/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount,gateway})});if(!r.ok)throw new Error('server returned '+r.status);const d=await r.json();
+  line(`OK  ${d.reference_id}\n    ledger #${d.ledger_seq}  ${usd(d.amount)}  ${d.gateway}`);await load()}catch(err){line('ERROR '+err.message,'e')}b.disabled=false};
+load().catch(()=>{$('#rows').innerHTML='<tr><td colspan="7" class="empty">Could not load the ledger.</td></tr>'});
+</script>
+<script src="/assets/yawar.js"></script>
+</body></html>
