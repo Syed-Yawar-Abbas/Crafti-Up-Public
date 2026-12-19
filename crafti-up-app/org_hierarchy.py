@@ -25,31 +25,28 @@ def seed_initial_org():
             if cursor.fetchone()[0] > 0:
                 return
 
-            # Seed Boardroom Manager (The CEO Bot)
+            # Seed Boardroom Manager (The CEO Bot - Yawar)
             cursor.execute("""
                 INSERT INTO bots (bot_key, display_name, department, hierarchy_level, role_title, status, dry_run, allocated_capital, max_risk_per_trade, created_at, updated_at)
-                VALUES ('bot_boardroom_ceo', 'Chairman Chief of Staff', 'BOARDROOM', 'MANAGER', 'Chief Executive Officer Bot', 'ACTIVE', 1, 0.0, 0.01, ?, ?)
+                VALUES ('bot_boardroom_ceo', 'Yawar (CEO)', 'BOARDROOM', 'MANAGER', 'Chief Executive Officer', 'ACTIVE', 1, 0.0, 0.01, ?, ?)
             """, (now, now))
             ceo_id = cursor.lastrowid
 
-            # Seed Managers for key trading & operations depts
+            # Seed Key Boardroom & Management Agents to enrich debate perspectives
             managers = [
-                ('bot_trading_manager', 'Alpha Manager', 'TRADING', 'MANAGER', 'Trading Ops Orchestrator'),
-                ('bot_research_manager', 'R&D Director', 'RESEARCH_RD', 'MANAGER', 'Quantitative Research Lead'),
-                ('bot_finance_manager', 'CFO Bot', 'FINANCE', 'MANAGER', 'Risk & Treasury Guardian')
+                ('bot_trading_manager', 'Alpha Manager', 'TRADING', 'MANAGER', 'Trading Ops Orchestrator', 'ACTIVE'),
+                ('bot_research_manager', 'R&D Director', 'RESEARCH_RD', 'MANAGER', 'Quantitative Research Lead', 'ACTIVE'),
+                ('bot_finance_manager', 'Zack (Finance)', 'FINANCE', 'MANAGER', 'Treasury Manager & CFO', 'ACTIVE'),
+                ('bot_cybersec_manager', 'Sarah (Security)', 'CYBERSEC', 'MANAGER', 'Head of Cyber Security', 'ACTIVE'),
+                ('bot_software_manager', 'Alex (Tech)', 'SOFTWARE_DEV', 'MANAGER', 'Chief Technical Officer', 'ACTIVE'),
+                ('bot_compliance_officer', 'Elena (Compliance)', 'FINANCE', 'TEAM_LEAD', 'Risk & Compliance Auditor', 'ACTIVE')
             ]
 
-            for key, name, dept, tier, title in managers:
+            for key, name, dept, tier, title, status in managers:
                 cursor.execute("""
                     INSERT INTO bots (bot_key, display_name, department, hierarchy_level, parent_bot_id, role_title, status, dry_run, allocated_capital, max_risk_per_trade, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', 1, 0.0, 0.01, ?, ?)
-                """, (key, name, dept, tier, ceo_id, title, now, now))
-
-            # Seed a Research Trainee for evaluations
-            cursor.execute("""
-                INSERT INTO bots (bot_key, display_name, department, hierarchy_level, role_title, status, dry_run, allocated_capital, max_risk_per_trade, trainee_score, created_at, updated_at)
-                VALUES ('bot_research_trainee', 'Trainee Scout', 'RESEARCH_RD', 'TRAINEE', 'Predictive Model Sandbox Bot', 'SHADOW', 1, 0.0, 0.01, 0.5, ?, ?)
-            """, (now, now))
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 1, 0.0, 0.01, ?, ?)
+                """, (key, name, dept, tier, ceo_id, title, status, now, now))
 
             conn.commit()
         finally:
@@ -80,16 +77,6 @@ def add_custom_bot(bot_key: str, display_name: str, department: str, hierarchy_l
             conn.close()
 
 if __name__ == '__main__':
-    # Test the organization seeding framework
     print("Seeding database with charter-defined corporate hierarchy...")
     seed_initial_org()
-
-    # Attempt registering a custom junior quantitative bot
-    new_bot_id = add_custom_bot(
-        bot_key="bot_junior_helper",
-        display_name="Junior Market Sweeper",
-        department="TRADING",
-        hierarchy_level="ASST_EMPLOYEE",
-        role_title="Execution Assistant"
-    )
-    print(f"Success! Registered custom helper bot at index row ID: {new_bot_id} (Defaults: SHADOW mode & dry_run enabled)")
+    print("Organization seeding completed successfully.")
