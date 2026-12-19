@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boardroom — Crafti-Up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css"></head><body>
+<header class="top"><a class="mark" href="/">Crafti-Up<sup>agents</sup></a><nav class="nav" aria-label="Pages"><a href="/">Org Map</a><a href="/directory">Directory</a><a href="/treasury">Banking &amp; Treasury</a><a href="/boardroom" aria-current="page">Boardroom</a></nav><div class="pill" id="mode"><i></i><span>Connecting…</span></div></header>
+<main>
+
+<h1>Boardroom</h1><p class="lede">Run a simulated board meeting. Active bots comment on a proposal and vote.</p>
+<div class="grid" style="grid-template-columns:minmax(280px,1fr) minmax(0,2fr);align-items:start">
+ <section class="card"><h2>New proposal</h2><form id="f"><label for="t" style="margin-top:0">Agenda</label><input id="t" value="Upgrade Production Stripe API Layer to v1.13" required>
+ <label for="m">Target module</label><input id="m" value="payments.py" required><button class="btn full" id="go">Run meeting</button></form></section>
+ <section class="card" aria-live="polite"><h2>Transcript</h2><div id="out"><div class="empty">No meeting yet. Run one to see the debate and result.</div></div></section>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const usd=n=>(n<0?'-':'')+'$'+Math.abs(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function toast(t){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+
+fetch('/api/overview').then(r=>r.json()).then(o=>{$('#mode').className='pill ok';$('#mode').lastChild.textContent=o.account_name+' · '+o.mode}).catch(()=>{});
+const V={APPROVE:['ok','Approve'],REJECT:['bad','Reject'],ABSTAIN:['warn','Abstain']};
+$('#f').onsubmit=async e=>{e.preventDefault();const b=$('#go'),out=$('#out');b.disabled=true;b.textContent='Meeting in progress…';out.innerHTML='<div class="empty">Collecting comments and votes…</div>';
+ try{const r=await fetch(`/api/boardroom/debate?proposal=${encodeURIComponent($('#t').value)}&target=${encodeURIComponent($('#m').value)}`);const d=await r.json();if(d.error)throw new Error(d.error);
+  const c={};d.debate.forEach(n=>c[n.vote]=(c[n.vote]||0)+1);
+  out.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 6px"><div style="font:600 18px var(--disp)">${esc(d.proposal)}</div><span class="tag ${d.status==='Passed'?'ok':'bad'}">${esc(d.status)}</span></div>
+  <p class="muted">${c.APPROVE||0} approve · ${c.REJECT||0} reject · ${c.ABSTAIN||0} abstain</p>`+d.debate.map(n=>{const v=V[n.vote]||['','—'];return `<div style="padding:14px 0;border-top:1px solid var(--rule)"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:4px"><b>${esc(n.speaker)}</b><span class="tag ${v[0]}">${v[1]}</span></div><div class="muted" style="margin:0">${esc(String(n.statement).replace(/^[^:]*:\s*"?/,'').replace(/"$/,''))}</div></div>`}).join('')}
+ catch(err){out.innerHTML=`<div class="empty" style="color:var(--bad)">The meeting could not run: ${esc(err.message)}</div>`}
+ b.disabled=false;b.textContent='Run meeting'};
+</script>
+<script src="/assets/yawar.js"></script>
+</body></html>

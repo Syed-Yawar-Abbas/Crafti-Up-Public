@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Directory — Crafti-Up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css"></head><body>
+<header class="top"><a class="mark" href="/">Crafti-Up<sup>agents</sup></a><nav class="nav" aria-label="Pages"><a href="/">Org Map</a><a href="/directory" aria-current="page">Directory</a><a href="/treasury">Banking &amp; Treasury</a><a href="/boardroom">Boardroom</a></nav><div class="pill" id="mode"><i></i><span>Connecting…</span></div></header>
+<main>
+
+<h1>Directory</h1><p class="lede">Every execution bot in the firm, grouped by department. Status and capital come straight from the database.</p>
+<div class="grid kpis" id="kpis"></div>
+<div class="card" style="margin-bottom:16px"><label for="f" style="margin-top:0">Filter by name, role or department</label><input id="f" placeholder="e.g. security" autocomplete="off"></div>
+<div id="depts" class="grid" style="align-items:start;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"><div class="empty">Loading…</div></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const usd=n=>(n<0?'-':'')+'$'+Math.abs(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function toast(t){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+
+let bots=[];const pretty=d=>d.toLowerCase().replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+const st=s=>s==='ACTIVE'?'ok':s==='PAUSED'?'warn':'bad';
+function draw(){const q=$('#f').value.toLowerCase();const by={};
+ bots.filter(b=>[b.display_name,b.role_title,b.department].join(' ').toLowerCase().includes(q)).forEach(b=>(by[b.department]=by[b.department]||[]).push(b));
+ const keys=Object.keys(by).sort();
+ $('#depts').innerHTML=keys.length?keys.map(d=>`<section class="card"><h2>${esc(pretty(d))}</h2><p class="muted">${by[d].length} bot${by[d].length>1?'s':''}</p>`+by[d].map(b=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--rule)"><div><div style="font-weight:600">${esc(b.display_name)}</div><div class="muted" style="margin:0">${esc(b.role_title)} · ${esc(b.hierarchy_level)}</div></div><div style="text-align:right"><span class="tag ${st(b.status)}">${esc(b.status)}</span><div class="muted" style="margin:4px 0 0">${b.dry_run?'Dry run':'Live'} · ${usd(b.allocated_capital)}</div></div></div>`).join('')+'</section>').join(''):'<div class="empty">No bots match that filter.</div>'}
+fetch('/api/dashboard').then(r=>r.json()).then(d=>{bots=d.bots;const a=d.account;
+ $('#mode').className='pill ok';$('#mode').lastChild.textContent=a.name+' · '+a.mode;
+ const active=bots.filter(b=>b.status==='ACTIVE').length;
+ $('#kpis').innerHTML=[['Bots',bots.length],['Active',active],['Departments',new Set(bots.map(b=>b.department)).size],['Allocated capital',usd(a.allocated_cash)]].map(k=>`<div class="card kpi"><small>${k[0]}</small><b>${k[1]}</b></div>`).join('');
+ draw()}).catch(()=>{$('#depts').innerHTML='<div class="empty">Could not load the directory.</div>'});
+$('#f').addEventListener('input',draw);
+</script>
+<script src="/assets/yawar.js"></script>
+</body></html>
