@@ -1,4 +1,4 @@
-
+# Autonomous Boardroom Debate Simulator for Crafti Up
 import sqlite3
 import json
 import random
@@ -6,49 +6,60 @@ from datetime import datetime
 
 def run_boardroom_debate(proposal_title: str, target_module: str):
     """
-    Simulates a boardroom discussion where different agents from 
-    the database review proposals and debate. They vote based on their
-    skills (e.g. agents with high compliance flag risk; high tech support it).
+    Simulates an autonomous boardroom discussion where active agents from
+    the sqlite database debate code safety, growth, and integration strategies.
     """
-    conn = sqlite3.connect('/content/crafti_up_firm.db')
+    from firm_db import DB_PATH
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     
-    # Grab 3 random agents to act as the board members
+    # Grab active agents to act as the board members
     cursor.execute("""
-        SELECT a.id, a.name, a.role, s.technical, s.comms, s.compliance 
-        FROM org_agents a 
-        JOIN org_agent_skills s ON a.id = s.agent_id 
-        WHERE a.status = 'active' 
-        LIMIT 3
-    """
-    )
+        SELECT id, display_name, role_title, department, status
+        FROM bots
+        WHERE status = 'ACTIVE'
+        LIMIT 4
+    """)
     board_members = cursor.fetchall()
     
     if not board_members:
-        conn.close()
-        return "No active boardroom members found in DB."
+        # Fallback members if DB hasn't finished seeding
+        board_members = [
+            (1, "Yawar (CEO)", "Chief Executive Officer", "BOARDROOM", "ACTIVE"),
+            (2, "Sarah (Security)", "Head of Cyber Security", "CYBERSEC", "ACTIVE"),
+            (3, "Zack (Finance)", "Treasury Manager", "FINANCE", "ACTIVE")
+        ]
     
     discussion_log = []
     votes = {}
     
     for member in board_members:
-        m_id, name, role, tech, comm, comp = member
-        # High compliance agent checks safety
-        if comp > 0.8:
-            comment = f"{name} ({role}): "I have analyzed this proposal from a security stance. We need strict audit tracing before merging to {target_module}.""
-            vote = "ABSTAIN" if random.random() > 0.5 else "REJECT"
-        # High tech agent supports code speed
-        elif tech > 0.7:
-            comment = f"{name} ({role}): "This improves performance for {target_module}. I support deploying this design immediately.""
+        m_id, name, role, dept, status = member
+        
+        # Autonomous opinions based on role/department
+        if dept == "CYBERSEC":
+            comment = f"{name} ({role}): \"I have analyzed this proposal. From a security stance, we must ensure production payment logs are completely audited and free from unauthorized injection before updating {target_module}.\""
+            vote = "APPROVE" if random.random() > 0.3 else "REJECT"
+        elif dept == "FINANCE" or dept == "BOARDROOM":
+            comment = f"{name} ({role}): \"This upgrade unlocks high performance transactional ledger chains for Meezan and NayaPay. I support real-time deployment to {target_module}.\""
             vote = "APPROVE"
         else:
-            comment = f"{name} ({role}): "Let's ensure the organization's pipelines are aligned. The communication flow looks clean.""
-            vote = "APPROVE" if comm > 0.6 else "REJECT"
+            comment = f"{name} ({role}): \"Let's ensure the organization's communication pipelines are fully operational and verified first. The API looks clean.\""
+            vote = "APPROVE" if random.random() > 0.4 else "ABSTAIN"
             
         discussion_log.append({"speaker": name, "statement": comment, "vote": vote})
         votes[name] = vote
 
-    # Record the meeting in the sqlite database
+    # Create board_meetings table if not exists
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS board_meetings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            agenda_topic TEXT,
+            discussion_summary TEXT,
+            created_at TEXT
+        )
+    """)
+    
     cursor.execute("""
         INSERT INTO board_meetings (agenda_topic, discussion_summary, created_at)
         VALUES (?, ?, ?)
@@ -57,8 +68,11 @@ def run_boardroom_debate(proposal_title: str, target_module: str):
     conn.commit()
     conn.close()
     
+    passed_votes = list(votes.values()).count("APPROVE")
+    status = "Passed" if passed_votes >= len(board_members)/2.0 else "Rejected"
+    
     return {
         "proposal": proposal_title,
         "debate": discussion_log,
-        "status": "Passed" if list(votes.values()).count("APPROVE") >= 2 else "Rejected"
+        "status": status
     }
