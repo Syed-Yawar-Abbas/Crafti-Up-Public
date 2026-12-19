@@ -21,6 +21,7 @@ from firm_db import (
 from org_hierarchy import seed_initial_org, add_custom_bot
 from quant_and_finance import calculate_zero_lookahead_features, RiskEngine
 from departments_engine import MultiDepartmentEngine
+import assistant
 
 app = FastAPI(title="Crafti Up Bank Command Dashboard", version="2.2")
 APP_DIR = Path(__file__).resolve().parent
@@ -32,6 +33,10 @@ def dashboard():
 @app.get("/console", include_in_schema=False)
 def console():
     return FileResponse(APP_DIR / "dashboard.html")
+
+@app.get("/site.css", include_in_schema=False)
+def site_css():
+    return FileResponse(APP_DIR / "site.css", media_type="text/css")
 
 @app.get("/voice.js", include_in_schema=False)
 def voice_js():
@@ -66,6 +71,8 @@ class AgentRuntimeLink(BaseModel):
 def initialize_database():
     init_db()
     seed_initial_org()
+    create_or_get_account("Main Trading Treasury")
+    assistant.train_model()
 
 # --- FastAPI Endpoints using Read-Only Connections ---
 @app.get("/api/overview")
@@ -356,7 +363,7 @@ def get_ledger():
     conn = get_read_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("SELECT seq_no, entry_type, symbol, side, quantity, price, cash_delta, running_cash_balance, entry_hash FROM ledger_entries ORDER BY seq_no DESC")
+        cursor.execute("SELECT seq_no, entry_type, symbol, side, quantity, price, cash_delta, running_cash_balance, entry_hash, created_at FROM ledger_entries ORDER BY seq_no DESC LIMIT 200")
         rows = cursor.fetchall()
         return [dict(r) for r in rows]
     finally:
@@ -453,61 +460,76 @@ def run_system_verifications():
 
 
 
-if __name__ == '__main__':
-    # Execute offline system integration tests
-    run_system_verifications()
-
-
-# === VOICE COMMAND REST FALLBACK ENDPOINT ===
+# === ASSISTANT (intent model + memory) ===
 class VoiceCommandRequest(BaseModel):
-    transcript: str
+    transcript: str = Field(max_length=500)
+    session_id: Optional[str] = Field(default=None, max_length=64)
+
+class TeachRequest(BaseModel):
+    text: str = Field(max_length=200)
+    intent: str
 
 @app.post("/api/voice/command")
 def execute_voice_command(payload: VoiceCommandRequest):
-    text = payload.transcript.lower().strip()
-    print(f"[VOICE/TEXT API] Received: '{text}'")
-    
-    # Yawar voice agent personality
-    if text in ["hello", "hi", "hey", "hello!", "hi!"]:
-        return {"spoken_response": "Hello! This is Yawar, your Chief of Operations here. How can I assist you in directing the bank pipelines today?"}
-    
-    if "status" in text or "check" in text:
-        return {"spoken_response": "All platforms are green, Chairman. Meezan and NayaPay transaction logs show cryptographic hash validation is complete."}
-    
-    if "debate" in text or "board" in text:
-        return {"spoken_response": "Executing simulated boardroom session with active directors right now."}
-    
-    if "payout" in text or "payment" in text or "meezan" in text or "nayapay" in text:
-        return {"spoken_response": "Redirecting you to the Stripe secure real-world payment terminal to initialize the ledger."}
-        
-    # General conversational fallback as Yawar
-    return {
-        "spoken_response": f"I am on it. Understood your command: '{text}'. I am dispatching our software dev bots to run diagnostics immediately."
-    }
+    return assistant.respond(payload.transcript, payload.session_id or "default")
 
-# === PRODUCTION BANK INTEGRATION ENDPOINT ===
+@app.post("/api/assistant/teach")
+def teach_assistant(payload: TeachRequest):
+    try:
+        return {"trained_on": assistant.teach(payload.text, payload.intent)}
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+@app.get("/api/assistant/intents")
+def assistant_intents():
+    return {"intents": sorted(assistant.CORPUS)}
+
+@app.post("/api/assistant/reset")
+def reset_assistant(payload: VoiceCommandRequest):
+    assistant.reset_session(payload.session_id or "default")
+    return {"ok": True}
+
+# === BANK INTEGRATION ===
 class RealPaymentRequest(BaseModel):
     amount: float
-    gateway: str  # e.g., 'Meezan Bank' or 'NayaPay'
+    gateway: str  # 'Meezan Bank', 'NayaPay' or 'Stripe Integration'
 
 @app.post("/api/payment/process")
 def run_real_payment(req: RealPaymentRequest):
+    import payments
     try:
-        import payments
-        result = payments.create_mock_payment_intent(req.amount, req.gateway)
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        return payments.create_mock_payment_intent(req.amount, req.gateway)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+@app.get("/api/ledger/verify")
+def verify_ledger():
+    ok, message = get_chain_integrity()
+    return {"integrity_pass": ok, "message": message}
 
 # === BOARDROOM DEBATE API ===
 @app.get("/api/boardroom/debate")
 def boardroom_debate(proposal: str = "Integrate Production Stripe Payments Layer v1.1", target: str = "payments.py"):
+    import boardroom
     try:
-        import boardroom
-        result = boardroom.run_boardroom_debate(
-            proposal_title=proposal,
-            target_module=target
-        )
-        return result
-    except Exception as e:
-        return {"error": str(e)}
+        return boardroom.run_boardroom_debate(proposal_title=proposal, target_module=target)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+@app.get("/health", include_in_schema=False)
+def health():
+    conn = get_read_connection()
+    try:
+        conn.execute("SELECT 1").fetchone()
+    finally:
+        conn.close()
+    return {"status": "ok"}
+
+if __name__ == '__main__':
+    if "--verify" in sys.argv:
+        initialize_database()
+        run_system_verifications()
+        raise SystemExit(0)
+    import os, uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")))
+

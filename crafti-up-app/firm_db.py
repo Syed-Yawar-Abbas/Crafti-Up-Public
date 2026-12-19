@@ -526,6 +526,15 @@ def create_or_get_account(name: str, mode: str = 'DRY_RUN', limit_pct: float = 0
         finally:
             conn.close()
 
+def get_system_bot_id():
+    """Return the id of the CEO/system bot, or None if bots are not seeded yet."""
+    conn = get_read_connection()
+    try:
+        row = conn.execute("SELECT id FROM bots ORDER BY id LIMIT 1").fetchone()
+        return row["id"] if row else None
+    finally:
+        conn.close()
+
 def add_ledger_entry(account_id: int, bot_id: int, entry_type: str,
                      cash_delta: float, invested_delta: float, fee_amount: float = 0.0,
                      realized_pnl: float = 0.0, symbol: str = None, side: str = None,
