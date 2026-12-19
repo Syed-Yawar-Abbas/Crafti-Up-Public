@@ -47,6 +47,36 @@ app.post("/api/generate", async (request, response) => {
   }
 });
 
+// Added real-time voice control endpoint matched with crafti-up-app/voice.js
+app.post("/api/voice/command", async (request, response) => {
+  const transcript = request.body?.transcript;
+  const sessionId = request.body?.session_id || "default";
+
+  if (typeof transcript !== "string" || !transcript.trim()) {
+    response.status(400).json({ error: "A non-empty transcript is required." });
+    return;
+  }
+
+  try {
+    // Formulate a structured system instruction to guide the AI behavior like a real-time conversational agent
+    const voicePrompt = `You are a real-time conversational voice assistant for Crafti-Up. Keep your reply conversational, intelligent, highly concise (under 2-3 sentences), and direct as it will be spoken out loud by text-to-speech. 
+Session ID: ${sessionId}
+User voice transcript: "${transcript}"
+Provide a helpful, natural response.`;
+
+    const replyText = await generateAIContent(voicePrompt);
+
+    // Return JSON matching the expectation of voice.js
+    response.status(200).json({
+      reply: replyText,
+      chips: ["Explain more", "Help with code", "Next step"]
+    });
+  } catch (error) {
+    console.error("Voice command generation failed:", error);
+    response.status(500).json({ error: "Could not process voice command." });
+  }
+});
+
 const port = Number(process.env.PORT ?? 8080);
 app.listen(port, "0.0.0.0", () => {
   console.log(`Crafti-Up server listening on port ${port}`);
