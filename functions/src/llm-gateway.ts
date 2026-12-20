@@ -1,4 +1,4 @@
-import { generateAIContent } from "../../src/genkit-service.js";
+
 import fetch from "node-fetch";
 
 export interface RouterOptions {
