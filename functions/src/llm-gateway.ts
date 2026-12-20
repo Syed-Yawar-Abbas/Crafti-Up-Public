@@ -1,4 +1,4 @@
-import { generateAIContent } from "./genkit-service.js";
+import { generateAIContent } from "../../src/genkit-service.js";
 import fetch from "node-fetch";
 
 export interface RouterOptions {
@@ -35,7 +35,7 @@ export async function routeLLMRequest(prompt: string, systemPrompt?: string, opt
     });
 
     if (hfResponse.ok) {
-      const data = await hfResponse.json();
+      const data = await hfResponse.json() as any;
       const generatedText = Array.isArray(data) ? data[0]?.generated_text : data?.generated_text;
       if (generatedText) {
         // Strip prompt scaffolding if returned
