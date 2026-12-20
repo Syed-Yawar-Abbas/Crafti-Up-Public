@@ -1,3 +1,2 @@
 [tool.vercel]
-# Point to your entry module and the WSGI/ASGI application object (e.g., 'app_and_demo:app')
 entrypoint = "app_and_demo:app"
