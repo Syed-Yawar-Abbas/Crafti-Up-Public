@@ -16,65 +16,72 @@ window.CraftiVoice = (function () {
   }
   function setState(s) {
     const b = $('cv-mic'); if (!b) return;
-    b.dataset.s = s; b.title = s === 'listening' ? 'Listening…' : s === 'speaking' ? 'Speaking…' : 'Talk to Yawar';
+    b.dataset.s = s; b.title = s === 'listening' ? 'Listening…' : s === 'speaking' ? 'Speaking…' : 'Talk to Jarvis';
   }
   function add(who, html) {
     const log = $('cv-log'); if (!log) return null;
     const d = document.createElement('div'); d.className = 'cv-m ' + who; d.innerHTML = html;
     log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
   }
-  function chips(list) {
+  function chips(arr) {
     const c = $('cv-chips'); if (!c) return;
-    c.innerHTML = (list || []).slice(0, 4).map(s => `<button type="button">${esc(s)}</button>`).join('');
-    c.querySelectorAll('button').forEach(b => b.onclick = () => ask(b.textContent));
+    c.innerHTML = '';
+    arr.forEach(t => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+      b.onclick = () => { ask(t); };
+      c.appendChild(b);
+    });
   }
-  function open() { $('cv').classList.add('open'); setTimeout(() => $('cv-in') && $('cv-in').focus(), 50); }
-  function navigate(url) {
-    if (!url) return;
-    const here = location.pathname + location.hash;
-    if (url.startsWith('/console') && location.pathname === '/console') { location.hash = url.split('#')[1] || 'org'; }
-    else if (url !== here) setTimeout(() => { location.href = url; }, 700);
-  }
-  async function ask(text) {
-    text = (text || '').trim(); if (!text || busy) return;
-    busy = true; open();
-    add('you', esc(text));
-    const wait = add('bot', '<span class="cv-dots">…</span>');
-    try {
-      const r = await fetch('/api/voice/command', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({transcript: text, session_id: sid})});
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = await r.json();
-      const reply = d.reply || d.spoken_response || 'I did not catch that.';
-      wait.innerHTML = esc(reply);
-      chips(d.suggestions);
-      speak(reply);
-      if (d.action === 'navigate' && d.data && d.data.url) navigate(d.data.url);
-      if (d.action === 'open_boardroom') navigate('/console#boardroom');
-      window.dispatchEvent(new CustomEvent('crafti:assistant', {detail: d}));
-    } catch (e) {
-      wait.innerHTML = '<span style="color:#ff6b8b">I could not reach the server. Try again in a moment.</span>';
-    }
-    busy = false;
+  function open() {
+    const p = $('cv-panel'); if (p) p.parentElement.classList.add('open');
   }
   function listen() {
+    if (listening) { if (rec) rec.stop(); return; }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { open(); add('bot', 'Speech recognition is not supported in this browser. Type instead, or try Chrome.'); return; }
-    if (listening) { rec && rec.stop(); return; }
-    synth && synth.cancel();
-    rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false; rec.continuous = false;
-    rec.onstart = () => { listening = true; setState('listening'); open(); };
-    rec.onresult = e => ask(e.results[0][0].transcript);
+    rec = new SR(); rec.continuous = false; rec.interimResults = false; rec.lang = 'en-US';
+    rec.onstart = () => { listening = true; setState('listening'); };
     rec.onerror = e => { listening = false; setState('idle'); if (e.error === 'not-allowed') add('bot', 'Please allow microphone access.'); };
     rec.onend = () => { listening = false; const m = $('cv-mic'); if (m && m.dataset.s === 'listening') setState('idle'); };
+    rec.onresult = e => {
+      const t = e.results[0][0].transcript;
+      if (t) { open(); ask(t); }
+    };
     rec.start();
   }
+  async function ask(text) {
+    if (!text || busy) return;
+    busy = true; open();
+    const y = add('you', esc(text));
+    const l = add('bot', '<span class="cv-dot"></span><span class="cv-dot"></span><span class="cv-dot"></span>');
+    try {
+      const r = await fetch('/api/voice/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      if (!r.ok) throw new Error('Gateway Offline');
+      const res = await r.json();
+      l.innerHTML = esc(res.reply || res.text || 'Response received.');
+      if (res.reply) speak(res.reply);
+    } catch (e) {
+      l.innerHTML = 'Sorry, the Jarvis integration is currently rebooting. Please make sure the local server is running.';
+    } finally {
+      busy = false;
+    }
+  }
   function mount() {
+    if ($('cv')) return;
     const css = document.createElement('style');
-    css.textContent = `#cv{position:fixed;right:22px;bottom:22px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:12px;font:13px/1.45 "Instrument Sans",system-ui,sans-serif;color:#f1ecfb}
-#cv-panel{display:none;width:min(360px,calc(100vw - 32px));height:min(480px,70vh);flex-direction:column;background:#0f0c1cf2;backdrop-filter:blur(14px);border:1px solid #241f3a;border-radius:16px;overflow:hidden}
+    css.textContent = `
+#cv{position:fixed;bottom:24px;right:24px;z-index:999999;font-family:system-ui,-apple-system,sans-serif;color:#e1dbff}
+#cv-panel{display:none;position:absolute;bottom:72px;right:0;width:340px;height:450px;background:#0d0b18;border:1px solid #241f3a;border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,0.6);flex-direction:column;overflow:hidden}
 #cv.open #cv-panel{display:flex}
-#cv-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #241f3a;color:#8f88ab}
-#cv-head b{color:#f1ecfb;font-weight:600}#cv-head button{background:none;border:0;color:#8f88ab;cursor:pointer;font-size:12px;margin-left:10px}
+#cv-head{display:flex;justify-content:between;align-items:center;padding:12px 14px;border-bottom:1px solid #241f3a;background:#141224;justify-content:space-between}
+#cv-head b{color:#ffe9b8;font-size:15px}
+#cv-head span{display:flex;gap:8px}
+#cv-head button{background:none;border:0;color:#857eb5;cursor:pointer;font-size:12px;padding:2px 6px;border-radius:4px}
+#cv-head button:hover{color:#fff;background:#241f3a}
 #cv-log{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .cv-m{max-width:88%;padding:7px 11px;border-radius:12px;word-wrap:break-word}.cv-m.you{align-self:flex-end;background:#ffe9b8;color:#0a0912}.cv-m.bot{align-self:flex-start;background:#1a1630}
 #cv-chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px}#cv-chips button{background:none;border:1px solid #241f3a;color:#c9c2e0;border-radius:99px;padding:3px 10px;cursor:pointer;font:inherit;font-size:12px}#cv-chips button:hover{border-color:#ffe9b8;color:#fff}
@@ -85,10 +92,10 @@ window.CraftiVoice = (function () {
 @keyframes cvp{70%{box-shadow:0 0 0 16px #ffffff00}}`;
     document.head.appendChild(css);
     const d = document.createElement('div'); d.id = 'cv';
-    d.innerHTML = '<div id="cv-panel" role="dialog" aria-label="Yawar assistant"><div id="cv-head"><b>Yawar</b><span><button id="cv-mute" type="button">Voice on</button><button id="cv-x" type="button" aria-label="Close">Close</button></span></div><div id="cv-log" aria-live="polite"></div><div id="cv-chips"></div><form id="cv-form"><input id="cv-in" placeholder="Ask or give a command" autocomplete="off" maxlength="500" aria-label="Message Yawar"><button id="cv-send" type="submit">Send</button></form></div><button id="cv-mic" aria-label="Talk to Yawar" data-s="idle">🎤</button>';
+    d.innerHTML = '<div id="cv-panel" role="dialog" aria-label="Jarvis assistant"><div id="cv-head"><b>Jarvis</b><span><button id="cv-mute" type="button">Voice on</button><button id="cv-x" type="button" aria-label="Close">Close</button></span></div><div id="cv-log" aria-live="polite"></div><div id="cv-chips"></div><form id="cv-form"><input id="cv-in" placeholder="Ask Jarvis a command..." autocomplete="off" maxlength="500" aria-label="Message Jarvis"><button id="cv-send" type="submit">Send</button></form></div><button id="cv-mic" aria-label="Talk to Jarvis" data-s="idle">🎤</button>';
     document.body.appendChild(d);
-    add('bot', 'Hello, I am Yawar. Ask about the treasury, agents or ledger, or tell me to make a payment or run a board debate.');
-    chips(['Give me a status briefing', 'Who is the CEO?', 'Deposit 250 via NayaPay']);
+    add('bot', 'Hello, I am Jarvis — your local AI assistant. How may I serve you today?');
+    chips(['Give me a status briefing', 'Who is the CEO?', 'Check the boardroom agents']);
     $('cv-mic').onclick = () => { open(); listen(); };
     $('cv-x').onclick = () => d.classList.remove('open');
     $('cv-mute').onclick = e => { enabled = !enabled; e.target.textContent = enabled ? 'Voice on' : 'Voice off'; if (!enabled && synth) synth.cancel(); };
