@@ -8,6 +8,28 @@
   ],
   "routes": [
     {
+      "src": "/site.css",
+      "dest": "crafti-up-app/site.css",
+      "headers": {
+        "cache-control": "public, max-age=31536000, immutable"
+      }
+    },
+    {
+      "src": "/voice.js",
+      "dest": "crafti-up-app/voice.js",
+      "headers": {
+        "cache-control": "public, max-age=31536000, immutable"
+      }
+    },
+    {
+      "src": "/",
+      "dest": "crafti-up-app/home.html"
+    },
+    {
+      "src": "/console",
+      "dest": "crafti-up-app/dashboard.html"
+    },
+    {
       "src": "/(.*)",
       "dest": "crafti-up-app/app_and_demo.py"
     }
