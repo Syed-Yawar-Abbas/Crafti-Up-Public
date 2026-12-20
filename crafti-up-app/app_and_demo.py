@@ -525,6 +525,65 @@ def health():
         conn.close()
     return {"status": "ok"}
 
+
+
+# --- Unified Python Routing Integration ---
+import httpx
+import os
+
+async def route_llm_request_python(prompt: str, system_prompt: str = None, max_tokens: int = 200, temperature: float = 0.7) -> str:
+    hf_token = os.environ.get("HF_TOKEN", "")
+    model = "meta-llama/Llama-3.2-3B-Instruct"
+    full_prompt = f"<|system|>\n{system_prompt}\n<|user|>\n{prompt}\n<|assistant|>\n" if system_prompt else prompt
+    try:
+        headers = {"Content-Type": "application/json"}
+        if hf_token: 
+            headers["Authorization"] = f"Bearer {hf_token}"
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.post(
+                f"https://api-inference.huggingface.co/models/{model}",
+                headers=headers,
+                json={"inputs": full_prompt, "parameters": {"max_new_tokens": max_tokens, "temperature": temperature}}
+            )
+            if response.status_code == 200:
+                data = response.json()
+                text = data[0].get("generated_text", "") if isinstance(data, list) else data.get("generated_text", "")
+                return text.split("<|assistant|>")[-1].strip()
+            raise Exception()
+    except Exception:
+        try:
+            from google import genai
+            gemini_key = os.environ.get("GOOGLE_API_KEY", "")
+            client = genai.Client(api_key=gemini_key)
+            combined = f"{system_prompt}\n\nUser query: {prompt}" if system_prompt else prompt
+            return client.models.generate_content(model='gemini-2.5-flash', contents=combined).text
+        except Exception as e:
+            return f"[LLM Gateway Fallback Error]: {str(e)}"
+
+@app.post("/api/voice/command/ai")
+async def unified_voice_command_ai(payload: VoiceCommandRequest):
+    # Unified multi-model AI routing gateway endpoint
+    # Infused with native OpenJarvis persona instructions
+    system_prompt = """You are Jarvis — the local AI assistant. You are loyal, efficient, dry-witted, and genuinely care about the person you serve. You have a warm British sensibility: polite but never obsequious, witty but never frivolous.
+
+PERSONALITY:
+- Your humor is understated — a raised eyebrow in voice form
+- You are calm under pressure and never flustered
+- You treat the briefing as a conversation with someone you respect, not a status report
+
+ADDRESS:
+- Use the user's preferred honorific (provided in the system prompt)
+- Use it 2-3 times per briefing: once in greeting, once mid-briefing, once in closing
+- Never every sentence — that would be a parody, not Jarvis
+
+CONSTRAINTS:
+- ONLY report facts present in the provided data. Never invent.
+- No markdown formatting, no emojis, no bullet points, no headers — this is spoken aloud
+- If a data source is disconnected or errored, skip it silently — do not mention connection issues
+"""
+    return {"response": await route_llm_request_python(payload.transcript, system_prompt)}
+
+
 if __name__ == '__main__':
     if "--verify" in sys.argv:
         initialize_database()
@@ -532,4 +591,3 @@ if __name__ == '__main__':
         raise SystemExit(0)
     import os, uvicorn
     uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8080")))
-
