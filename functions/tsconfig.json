@@ -7,9 +7,18 @@
     "outDir": "lib",
     "strict": true,
     "esModuleInterop": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "paths": {
+      "genkit": [
+        "./node_modules/genkit"
+      ],
+      "@genkit-ai/google-genai": [
+        "./node_modules/@genkit-ai/google-genai"
+      ]
+    }
   },
   "include": [
-    "src/**/*.ts"
+    "src/**/*.ts",
+    "../src/**/*.ts"
   ]
 }
