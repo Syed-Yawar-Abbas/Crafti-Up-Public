@@ -1,27 +1,15 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "crafti-up-app": {
-      "root": "crafti-up-app",
-      "framework": "fastapi"
-    },
-    "functions": {
-      "root": "functions",
-      "framework": "express"
+  "version": 2,
+  "builds": [
+    {
+      "src": "crafti-up-app/app_and_demo.py",
+      "use": "@vercel/python"
     }
-  },
-  "rewrites": [
+  ],
+  "routes": [
     {
-      "source": "/api/(.*)",
-      "destination": {
-        "service": "functions"
-      }
-    },
-    {
-      "source": "/(.*)",
-      "destination": {
-        "service": "crafti-up-app"
-      }
+      "src": "/(.*)",
+      "dest": "crafti-up-app/app_and_demo.py"
     }
   ]
 }
