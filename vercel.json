@@ -1,0 +1,27 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "crafti-up-app": {
+      "root": "crafti-up-app",
+      "framework": "fastapi"
+    },
+    "functions": {
+      "root": "functions",
+      "framework": "express"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "functions"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "crafti-up-app"
+      }
+    }
+  ]
+}
