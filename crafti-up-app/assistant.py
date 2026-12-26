@@ -577,8 +577,14 @@ def respond(text, session_id="default"):
         else:
             try:
                 res = boardroom.run_boardroom_debate(proposal, "payments.py" if re.search(r"payment|stripe|bank", proposal, re.I) else "general")
-                t = res["tally"]
-                reply = (f"The board debated '{proposal}'. {t['approve']} approved, {t['reject']} rejected, {t['abstain']} abstained. Result: {res['status']}.")
+                tally = boardroom.summarize_review_result(res)
+                reply = (
+                    f"The board reviewed '{proposal}'. "
+                    f"{tally['passed']} reviewers passed, "
+                    f"{tally['blocked']} blocked, "
+                    f"{tally['abstained']} abstained. "
+                    f"Result: {res['status']} ({res.get('review_mode', 'unspecified review')})."
+                )
                 data = {"meeting": res}
                 sess.slots["proposal"] = proposal
                 sugg, action = ["What did the board decide?", "Do it again"], "open_boardroom"

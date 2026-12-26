@@ -26,6 +26,23 @@ _BLOCKING_TERMS = (
 )
 
 
+def summarize_review_result(result: dict) -> dict:
+    """Summarize actual reviewer votes returned by a Boardroom review.
+
+    The demo Boardroom emits PASS/BLOCK votes in its transcript and does not
+    claim independent AI approval. Keep assistant responses aligned with
+    that contract instead of expecting a nonexistent tally field.
+    """
+    reviewers = result.get("transcript") or []
+    votes = [str(item.get("vote", "")).upper() for item in reviewers if isinstance(item, dict)]
+    return {
+        "passed": votes.count("PASS"),
+        "blocked": votes.count("BLOCK"),
+        "abstained": votes.count("ABSTAIN"),
+        "total": len(votes),
+    }
+
+
 def run_boardroom_debate(proposal_title: str, target_module: str = "") -> dict:
     """Run and persist a conservative rule-based demo review.
 
