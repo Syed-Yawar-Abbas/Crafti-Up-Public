@@ -27,6 +27,8 @@ app = FastAPI(title="Crafti Up Bank Command Dashboard", version="2.3")
 
 # Authenticated, operator-configured live MCP tool bridge.
 from mcp_api import router as mcp_router
+from autonomy_api import router as autonomy_router
+app.include_router(autonomy_router)
 app.include_router(mcp_router)
 APP_DIR = Path(__file__).resolve().parent
 
