@@ -58,7 +58,7 @@ window.CraftiVoice = (function () {
       const r = await fetch('/api/voice/command', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text })
+        body: JSON.stringify({ transcript: text, session_id: sid })
       });
       if (!r.ok) throw new Error('Gateway Offline');
       const res = await r.json();
