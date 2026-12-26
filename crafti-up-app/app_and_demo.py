@@ -23,7 +23,11 @@ from quant_and_finance import calculate_zero_lookahead_features, RiskEngine
 from departments_engine import MultiDepartmentEngine
 import assistant
 
-app = FastAPI(title="Crafti Up Bank Command Dashboard", version="2.2")
+app = FastAPI(title="Crafti Up Bank Command Dashboard", version="2.3")
+
+# Authenticated, operator-configured live MCP tool bridge.
+from mcp_api import router as mcp_router
+app.include_router(mcp_router)
 APP_DIR = Path(__file__).resolve().parent
 
 @app.get("/", include_in_schema=False)
