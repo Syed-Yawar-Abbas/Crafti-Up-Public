@@ -1,6 +1,13 @@
-import os
-import pytest
+"""Regression tests for the MCP runtime import and default-deny behavior."""
+from pathlib import Path
+import sys
 
+# Resolve the app module relative to this test file. This remains reliable
+# regardless of pytest's working directory or importlib import mode.
+APP_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(APP_DIR))
+
+import pytest
 import mcp_runtime
 
 
@@ -16,10 +23,13 @@ def test_invalid_server_configuration_is_rejected(monkeypatch):
 
 
 def test_tool_execution_is_default_deny(monkeypatch):
-    monkeypatch.setenv("CRAFTI_MCP_SERVERS", '[{"name":"demo","command":"python","args":["server.py"]}]')
+    monkeypatch.setenv(
+        "CRAFTI_MCP_SERVERS",
+        '[{"name":"demo","command":"python","args":["server.py"]}]',
+    )
     monkeypatch.setenv("CRAFTI_MCP_ALLOWED_TOOLS", "[]")
+    import asyncio
     with pytest.raises(mcp_runtime.MCPAccessDenied):
-        import asyncio
         asyncio.run(mcp_runtime.call_server_tool("demo", "dangerous_tool", {}))
 
 
