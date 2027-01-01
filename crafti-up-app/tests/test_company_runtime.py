@@ -196,6 +196,92 @@ class CompanyRuntimeTests(unittest.TestCase):
         self.assertEqual(chair["activity"], "in_meeting")
         self.assertEqual(chair["active_meeting_id"], meeting["meeting"]["id"])
 
+    def _create_reviewable_task(self, status="REVIEW_PENDING"):
+        created=company_runtime.create_objective("Prepare a customer onboarding plan")
+        with company_runtime.connect() as conn:
+            employee=conn.execute(
+                "SELECT id,reports_to FROM org_agents WHERE tier='Mid' AND reports_to IS NOT NULL ORDER BY id LIMIT 1"
+            ).fetchone()
+            self.assertIsNotNone(employee)
+            conn.execute(
+                """UPDATE company_tasks SET assigned_agent_id=?,status=?,result_json=?
+                   WHERE id=?""",
+                (employee["id"],status,
+                 '{"assessment":"Requirements reviewed","deliverable":"A staged onboarding plan with owners, milestones, and risks.","status":"DONE","delegation":[]}',
+                 created["task_id"])
+            )
+            conn.commit()
+        return created["task_id"],int(employee["id"]),int(employee["reports_to"])
+
+    def test_direct_manager_can_approve_work_and_close_review(self):
+        task_id,employee_id,manager_id=self._create_reviewable_task()
+        with patch.object(company_runtime,"_call_gemini",
+                          return_value='{"verdict":"APPROVED","feedback":"The deliverable meets the assignment and identifies owners and risks."}'):
+            result=company_runtime.review_task(task_id,manager_id)
+        self.assertEqual(result["task"]["status"],"DONE")
+        self.assertEqual(result["reviews"][0]["verdict"],"APPROVED")
+        self.assertEqual(result["reviews"][0]["reviewer_agent_id"],manager_id)
+
+    def test_manager_can_return_work_for_employee_rework(self):
+        task_id,employee_id,manager_id=self._create_reviewable_task()
+        with patch.object(company_runtime,"_call_gemini",
+                          return_value='{"verdict":"RETURNED","feedback":"Add measurable milestones and named owners."}'):
+            result=company_runtime.review_task(task_id,manager_id)
+        self.assertEqual(result["task"]["status"],"REWORK")
+        self.assertIn("measurable milestones",result["task"]["error"])
+        self.assertEqual(result["reviews"][0]["verdict"],"RETURNED")
+
+    def test_only_direct_manager_can_review_employee_work(self):
+        task_id,employee_id,manager_id=self._create_reviewable_task()
+        with company_runtime.connect() as conn:
+            other=conn.execute(
+                "SELECT id FROM org_agents WHERE id<>? ORDER BY id LIMIT 1",(manager_id,)
+            ).fetchone()
+        with self.assertRaisesRegex(ValueError,"direct manager"):
+            company_runtime.review_task(task_id,int(other["id"]))
+
+    def test_review_queue_contains_only_submitted_work(self):
+        task_id,employee_id,manager_id=self._create_reviewable_task()
+        queue=company_runtime.get_review_queue()
+        self.assertEqual(len(queue),1)
+        self.assertEqual(queue[0]["task_id"],task_id)
+        self.assertEqual(queue[0]["reviewer_id"],manager_id)
+        self.assertIn("deliverable",queue[0]["work_product"])
+
+    def test_worker_submits_done_deliverable_for_review_instead_of_marking_it_done(self):
+        created=company_runtime.create_objective("Prepare a customer onboarding plan")
+        response='{"assessment":"Plan prepared","deliverable":"A clear onboarding plan with steps, owners, and risks.","status":"DONE","delegation":[]}'
+        with patch.object(company_runtime,"_call_gemini",return_value=response):
+            self.assertTrue(company_runtime.process_one())
+        project=company_runtime.get_project(created["project_id"])
+        self.assertEqual(project["tasks"][0]["status"],"REVIEW_PENDING")
+        self.assertEqual(project["events"][-1]["event_type"],"SUBMITTED_FOR_REVIEW")
+
+    def test_worker_can_process_returned_rework_task(self):
+        task_id,employee_id,manager_id=self._create_reviewable_task(status="REWORK")
+        response='{"assessment":"Corrections completed","deliverable":"Updated plan with measurable milestones, owners, and risks.","status":"DONE","delegation":[]}'
+        with patch.object(company_runtime,"_call_gemini",return_value=response):
+            self.assertTrue(company_runtime.process_one())
+        result=company_runtime.get_task_review(task_id)
+        self.assertEqual(result["task"]["status"],"REVIEW_PENDING")
+
+    def test_executive_deliverable_requires_human_owner_review(self):
+        created=company_runtime.create_objective("Prepare an executive strategy")
+        with company_runtime.connect() as conn:
+            conn.execute(
+                "UPDATE company_tasks SET status='REVIEW_PENDING',result_json=? WHERE id=?",
+                ('{"assessment":"Strategy prepared","deliverable":"A strategy with objectives, risks, and measurable milestones."}',created["task_id"])
+            )
+            conn.commit()
+        queue=company_runtime.get_review_queue()
+        self.assertEqual(queue[0]["reviewer_name"],"Company Owner / Operator")
+        self.assertIsNone(queue[0]["reviewer_id"])
+        with patch.object(company_runtime,"_call_gemini",
+                          return_value='{"verdict":"APPROVED","feedback":"The executive deliverable is complete for owner sign-off."}'):
+            result=company_runtime.review_task(created["task_id"],None)
+        self.assertEqual(result["task"]["status"],"DONE")
+        self.assertEqual(result["reviews"][0]["reviewer_name"],"Company Owner / Operator")
+
     def test_empty_objective_is_rejected(self):
         with self.assertRaises(ValueError):
             company_runtime.create_objective("   ")

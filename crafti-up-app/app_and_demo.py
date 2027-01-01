@@ -113,6 +113,9 @@ class CompanyMeetingDecisionRequest(BaseModel):
     decision: str = Field(min_length=1, max_length=6000)
     outcome: str = Field(pattern="^(APPROVED|REJECTED|DEFERRED)$")
 
+class CompanyTaskReviewRequest(BaseModel):
+    reviewer_agent_id: int | None = Field(default=None, gt=0)
+
 @app.post("/api/company/objectives", dependencies=[Depends(require_company_operator)])
 def submit_company_objective(payload: CompanyObjectiveRequest):
     try:
@@ -128,6 +131,21 @@ def read_company_project(project_id: str):
         return company_runtime.get_project(project_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Project not found.") from exc
+
+@app.get("/api/company/reviews", dependencies=[Depends(require_company_operator)])
+def read_company_review_queue():
+    return {"items": company_runtime.get_review_queue()}
+
+@app.post("/api/company/tasks/{task_id}/review", dependencies=[Depends(require_company_operator)])
+def review_company_task(task_id: str, payload: CompanyTaskReviewRequest):
+    try:
+        return company_runtime.review_task(task_id, payload.reviewer_agent_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Task not found.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 @app.get("/api/company/workplace", dependencies=[Depends(require_company_operator)])
 def read_company_workplace():
