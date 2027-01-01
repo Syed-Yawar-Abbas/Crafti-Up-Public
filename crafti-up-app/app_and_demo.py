@@ -143,6 +143,10 @@ def create_company_meeting(payload: CompanyMeetingRequest):
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
+@app.get("/api/company/meetings/active", dependencies=[Depends(require_company_operator)])
+def read_active_company_meeting():
+    return company_runtime.get_active_meeting()
+
 @app.get("/api/company/meetings/{meeting_id}", dependencies=[Depends(require_company_operator)])
 def read_company_meeting(meeting_id: str):
     try:
