@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crafti-Up — 3D Workplace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#090811;--panel:#141222;--line:#2a2540;--ink:#f3efff;--muted:#9b94b5;--accent:#f2c879;--green:#70e0b6;--orange:#ffad70;--red:#ff777e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px 'Instrument Sans',sans-serif;min-height:100vh}
+header{height:64px;display:flex;align-items:center;gap:22px;padding:0 24px;border-bottom:1px solid var(--line);background:#0d0b17}
+.brand{font:700 19px 'Bricolage Grotesque';white-space:nowrap}.brand small{font:500 11px 'Instrument Sans';color:var(--muted);margin-left:7px}
+nav{display:flex;gap:14px}nav a{color:#c9c2dd;text-decoration:none;font-size:13px}nav a:hover{color:white}
+.status{margin-left:auto;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:#777}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:calc(100vh - 64px)}
+.scene-wrap{position:relative;min-height:680px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#24203a 0%,#0b0a13 72%)}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.overlay{position:absolute;left:22px;top:20px;pointer-events:none}.overlay h1{font:500 27px 'Bricolage Grotesque';margin:0 0 5px}.overlay p{color:var(--muted);margin:0;font-size:12px}
+.hint{position:absolute;bottom:18px;left:22px;color:#b8b0ce;background:#100e1dbb;border:1px solid var(--line);padding:9px 12px;border-radius:8px;font-size:11px}
+.side{background:var(--panel);border-left:1px solid var(--line);padding:20px;overflow:auto}
+h2{font:500 17px 'Bricolage Grotesque';margin:0 0 14px}.muted{color:var(--muted)}
+.auth{padding:12px;background:#0e0c18;border:1px solid var(--line);border-radius:9px;margin-bottom:18px}
+.auth label{display:block;color:var(--muted);font-size:11px;margin-bottom:7px}.auth input{width:100%;background:#080710;border:1px solid var(--line);border-radius:6px;padding:9px;color:white;font:12px 'Instrument Sans'}
+button{border:1px solid #5b4c76;background:#29213c;color:white;padding:8px 11px;border-radius:6px;cursor:pointer;font:600 12px 'Instrument Sans'}button:hover{border-color:var(--accent)}button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:8px;margin-top:9px}.actions button:first-child{background:#f2c879;color:#17111e;border-color:#f2c879}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 18px}.metric{background:#0e0c18;border:1px solid var(--line);padding:10px;border-radius:8px}.metric strong{display:block;font:700 21px 'Bricolage Grotesque'}.metric span{color:var(--muted);font-size:10px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.tag{font-size:10px;color:#c7bfdc;display:flex;align-items:center;gap:5px}.swatch{width:7px;height:7px;border-radius:50%}
+.employee{border-top:1px solid var(--line);padding:12px 0;cursor:pointer}.employee:hover{background:#ffffff08}.employee .name{font-weight:600}.employee .role{font-size:11px;color:var(--muted);margin-top:3px}.pill{float:right;border:1px solid var(--line);border-radius:99px;padding:2px 7px;font-size:9px;color:#cfc6e4}
+.detail{background:#0e0c18;border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:14px}.detail h3{font:500 14px 'Bricolage Grotesque';margin:0 0 8px}.detail p{font-size:11px;line-height:1.5;color:var(--muted);margin:4px 0}
+.error{font-size:11px;color:var(--red);min-height:15px;margin-top:7px}.footnote{font-size:10px;line-height:1.5;color:var(--muted);margin-top:18px}
+@media(max-width:850px){main{grid-template-columns:1fr}.scene-wrap{min-height:60vh}.side{border-left:0;border-top:1px solid var(--line)}header{padding:0 14px}nav{display:none}}
+</style>
+</head>
+<body>
+<header><div class="brand">Crafti-Up<small>WORKPLACE</small></div><nav><a href="/">Agent Map</a><a href="/console#boardroom">Boardroom</a></nav><div class="status"><span class="dot" id="liveDot"></span><span id="liveText">Not connected</span></div></header>
+<main>
+<section class="scene-wrap"><canvas id="scene"></canvas><div class="overlay"><h1>Company floor</h1><p>3D workplace · employee movement follows persisted task state</p></div><div class="hint">Drag to orbit · scroll to zoom · select an employee for details</div></section>
+<aside class="side">
+<h2>Live operations</h2>
+<div class="auth"><label for="token">Company operator token</label><input id="token" type="password" autocomplete="off" placeholder="Paste server operator token"><div class="actions"><button id="connect">Connect</button><button id="refresh" disabled>Refresh</button></div><div class="error" id="error"></div></div>
+<div class="metrics"><div class="metric"><strong id="total">—</strong><span>REGISTERED EMPLOYEES</span></div><div class="metric"><strong id="working">—</strong><span>WORKING NOW</span></div><div class="metric"><strong id="waiting">—</strong><span>WAITING / QUEUED</span></div><div class="metric"><strong id="blocked">—</strong><span>NEED ATTENTION</span></div></div>
+<div class="legend"><span class="tag"><i class="swatch" style="background:#70e0b6"></i>Working</span><span class="tag"><i class="swatch" style="background:#f2c879"></i>Queued</span><span class="tag"><i class="swatch" style="background:#a995e8"></i>Waiting</span><span class="tag"><i class="swatch" style="background:#ff777e"></i>Blocked / review</span><span class="tag"><i class="swatch" style="background:#7d7890"></i>Idle</span></div>
+<h2>Employees <span class="muted" id="employeeCount"></span></h2><div id="employees" class="muted">Connect to load actual employee records.</div>
+<div class="detail" id="detail"><h3>Employee details</h3><p>Select an employee in the list or in the 3D office.</p></div>
+<p class="footnote">The scene does not invent meetings, messages or completed work. Employee status is read from the protected company runtime API. The operator token stays in this page's memory and is not saved to browser storage.</p>
+</aside>
+</main>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const canvas=document.querySelector('#scene');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0a14);scene.fog=new THREE.Fog(0x0b0a14,42,95);
+const camera=new THREE.PerspectiveCamera(42,1,.1,180);camera.position.set(24,27,30);
+const controls=new OrbitControls(camera,canvas);controls.target.set(0,0,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=10;controls.maxDistance=75;
+scene.add(new THREE.HemisphereLight(0xc9c2ff,0x30283c,2));
+const key=new THREE.DirectionalLight(0xffe6c1,3.1);key.position.set(-15,30,18);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
+const fill=new THREE.PointLight(0x8b68ff,45,55);fill.position.set(18,12,-10);scene.add(fill);
+const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+const floor= new THREE.Mesh(new THREE.PlaneGeometry(70,58),mat(0x252238));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(70,35,0x4b4268,0x39334e);grid.position.y=.012;scene.add(grid);
+function wall(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,2.7,d),mat(0x171525));m.position.set(x,1.35,z);m.receiveShadow=true;scene.add(m)}
+wall(0,-29,70,.5);wall(-35,0,.5,58);wall(35,0,.5,58);
+function label(text,x,z,color=0xf2c879){const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d');ctx.fillStyle='#100d1dcc';ctx.strokeStyle='#5b4d78';ctx.lineWidth=3;ctx.roundRect(5,5,502,86,14);ctx.fill();ctx.stroke();ctx.font='600 34px Arial';ctx.fillStyle='#f3efff';ctx.textAlign='center';ctx.fillText(text,256,59,470);const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));s.position.set(x,3.5,z);s.scale.set(5.6,1.05,1);scene.add(s)}
+label('EXECUTIVE · BOARDROOM',0,-22);label('PRODUCT & ENGINEERING',-21,-8);label('OPERATIONS & CUSTOMER',21,-8);label('RESEARCH · FINANCE · PEOPLE',0,17);
+function desk(x,z,index){const group=new THREE.Group();group.position.set(x,0,z);const top=new THREE.Mesh(new THREE.BoxGeometry(1.55,.12,.9),mat(index%2?0x57466d:0x4a415f));top.position.y=1.05;top.castShadow=true;group.add(top);const legMat=mat(0x292536);for(const [dx,dz] of [[-.62,-.32],[.62,-.32],[-.62,.32],[.62,.32]]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.08,1,.08),legMat);leg.position.set(dx,.5,dz);group.add(leg)}const monitor=new THREE.Mesh(new THREE.BoxGeometry(.78,.48,.07),mat(0x111b2b,.35));monitor.position.set(0,1.38,-.25);group.add(monitor);const screen=new THREE.Mesh(new THREE.PlaneGeometry(.68,.37),new THREE.MeshBasicMaterial({color:0x78b9d4}));screen.position.set(0,1.38,-.208);group.add(screen);const chair=new THREE.Mesh(new THREE.BoxGeometry(.58,.14,.55),mat(0x343149));chair.position.set(0,.55,.9);group.add(chair);const back=new THREE.Mesh(new THREE.BoxGeometry(.58,.65,.12),mat(0x343149));back.position.set(0,.9,1.15);group.add(back);scene.add(group)}
+const zones=[[-22,-8],[21,-8],[0,17],[-2,-21]];
+const people=new Map();let latestAgents=[];let selectedId=null;
+function human(id,name,x,z){const g=new THREE.Group();const skin=mat(0xd4a88d),shirt=mat((id*37)%2?0x6d5a9b:0x3e7890),dark=mat(0x252235);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.55,4,8),shirt);torso.position.y=1.05;torso.castShadow=true;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),skin);head.position.y=1.62;head.castShadow=true;g.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.225,12,8,0,Math.PI*2,0,Math.PI*.55),dark);hair.position.y=1.68;g.add(hair);for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.42,3,6),shirt);arm.position.set(side*.31,1.12,.02);arm.rotation.z=side*.35;g.add(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.48,3,6),dark);leg.position.set(side*.13,.38,0);g.add(leg)}const tag=makeTag(name);tag.position.set(0,2.05,0);tag.scale.set(1.7,.38,1);g.add(tag);g.position.set(x,0,z);scene.add(g);return {group:g,base:new THREE.Vector3(x,0,z),target:new THREE.Vector3(x,0,z),activity:'idle',phase:id*.37,desk:{x,z}}}
+function makeTag(name){const c=document.createElement('canvas');c.width=512;c.height=100;const ctx=c.getContext('2d');ctx.fillStyle='#100d1de8';ctx.strokeStyle='#74628e';ctx.lineWidth=4;ctx.roundRect(5,5,502,90,18);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='600 34px Arial';ctx.textAlign='center';ctx.fillText(name,256,62,470);const tex=new THREE.CanvasTexture(c);return new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false})}
+function colorFor(state){return ({working:0x70e0b6,queued:0xf2c879,waiting:0xa995e8,blocked:0xff777e,needs_manager:0xff777e,idle:0x7d7890})[state]||0x7d7890}
+function layoutAgents(agents){const groups=new Map();for(const a of agents){const k=a.department||'Other';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(a)}const keys=[...groups.keys()].sort();let global=0;keys.forEach((dept,di)=>{const gx=(di%4)*17-25.5,gz=Math.floor(di/4)*12-18;groups.get(dept).forEach((a,ai)=>{const x=gx+(ai%4)*2.2,z=gz+Math.floor(ai/4)*2.6;desk(x,z,global++);let p=people.get(a.id);if(!p){p=human(a.id,a.name,x,z);people.set(a.id,p)}p.desk={x,z};p.base.set(x,0,z);applyActivity(p,a.activity);});});}
+function applyActivity(p,state){p.activity=state;const d=p.desk;if(state==='working'){p.target.set(d.x,0,d.z+.72)}else if(state==='queued'){p.target.set(d.x+1.2,0,d.z+1.6)}else if(state==='waiting'){p.target.set(d.x-1.1,0,d.z+1.7)}else if(state==='blocked'||state==='needs_manager'){p.target.set(d.x*.55,0,-20+d.z*.08)}else{p.target.set(d.x+2.4,0,d.z+2.5)}}
+function selectAgent(id){selectedId=id;const a=latestAgents.find(x=>x.id===id);if(!a)return;document.querySelector('#detail').innerHTML='<h3>'+escapeHtml(a.name)+'</h3><p>'+escapeHtml(a.role)+' · '+escapeHtml(a.department)+'</p><p>Reports to: '+escapeHtml(a.manager_name||'Not assigned')+'</p><p>Task: '+escapeHtml(a.task_title||'No active assignment')+'</p><p>Status: '+escapeHtml(a.task_status||'No task')+'</p><p>Activity: '+escapeHtml(a.activity)+'</p>';renderList()}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderList(){const el=document.querySelector('#employees');el.innerHTML=latestAgents.map(a=>'<div class="employee" data-id="'+a.id+'"><span class="name">'+escapeHtml(a.name)+'</span><span class="pill">'+escapeHtml(a.activity.replace('_',' '))+'</span><div class="role">'+escapeHtml(a.role)+' · '+escapeHtml(a.department)+'</div></div>').join('')||'<span class="muted">No employees returned.</span>';el.querySelectorAll('.employee').forEach(n=>n.addEventListener('click',()=>selectAgent(Number(n.dataset.id))));document.querySelector('#employeeCount').textContent='('+latestAgents.length+')'}
+function updateMetrics(){document.querySelector('#total').textContent=latestAgents.length;document.querySelector('#working').textContent=latestAgents.filter(a=>a.activity==='working').length;document.querySelector('#waiting').textContent=latestAgents.filter(a=>['queued','waiting'].includes(a.activity)).length;document.querySelector('#blocked').textContent=latestAgents.filter(a=>['blocked','needs_manager'].includes(a.activity)).length}
+let token='',poller=null;
+async function refresh(){if(!token)return;try{const r=await fetch('/api/company/workplace',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!r.ok)throw new Error(r.status===401?'Operator token rejected.':r.status===503?'Company API is not configured.':'Workplace request failed ('+r.status+').');const data=await r.json();latestAgents=data.agents||[];layoutAgents(latestAgents);renderList();updateMetrics();document.querySelector('#liveText').textContent='Live · updated '+new Date().toLocaleTimeString();document.querySelector('#liveDot').style.background='#70e0b6';document.querySelector('#error').textContent='';document.querySelector('#refresh').disabled=false;if(selectedId)selectAgent(selectedId)}catch(e){document.querySelector('#error').textContent=e.message;document.querySelector('#liveText').textContent='Connection issue';document.querySelector('#liveDot').style.background='#ff777e'}}
+document.querySelector('#connect').addEventListener('click',()=>{token=document.querySelector('#token').value.trim();if(!token){document.querySelector('#error').textContent='Enter the operator token to connect.';return}refresh();if(poller)clearInterval(poller);poller=setInterval(refresh,5000)});
+document.querySelector('#refresh').addEventListener('click',refresh);
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();canvas.addEventListener('pointerdown',e=>{const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const roots=[...people.entries()].map(([id,p])=>({id,group:p.group}));for(const root of roots){if(raycaster.intersectObjects(root.group.children,true).length){selectAgent(root.id);break}}});
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
+function animate(t){requestAnimationFrame(animate);const seconds=t*.001;for(const p of people.values()){p.group.position.lerp(p.target,.075);if(p.activity==='working'){p.group.position.y=Math.sin(seconds*3+p.phase)*.025;p.group.rotation.y=Math.sin(seconds*.7+p.phase)*.08}else{p.group.position.y=0;p.group.rotation.y+=(0-p.group.rotation.y)*.04}}controls.update();renderer.render(scene,camera)}animate(0);
+</script>
+</body>
+</html>
