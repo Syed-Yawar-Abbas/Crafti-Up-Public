@@ -487,7 +487,9 @@ def get_review_queue() -> list[dict[str, Any]]:
             """SELECT t.id AS task_id,t.title,t.objective,t.department,t.status,
                       t.result_json,t.updated_at,a.id AS employee_id,a.name AS employee_name,
                       a.role AS employee_role,a.tier AS employee_tier,m.id AS reviewer_id,
-                      m.name AS reviewer_name,m.role AS reviewer_role,m.tier AS reviewer_tier
+                      COALESCE(m.name,'Company Owner / Operator') AS reviewer_name,
+                      COALESCE(m.role,'Human owner approval') AS reviewer_role,
+                      COALESCE(m.tier,'Owner') AS reviewer_tier
                FROM company_tasks t
                JOIN org_agents a ON a.id=t.assigned_agent_id
                LEFT JOIN org_agents m ON m.id=a.reports_to
