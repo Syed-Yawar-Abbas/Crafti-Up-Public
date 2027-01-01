@@ -110,6 +110,25 @@ class CompanyRuntimeTests(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_workplace_state_reflects_persisted_task_activity(self):
+        created = company_runtime.create_objective("Prepare a customer support plan")
+        conn = company_runtime.connect()
+        try:
+            conn.execute(
+                "UPDATE company_tasks SET status='RUNNING' WHERE id=?",
+                (created["task_id"],),
+            )
+            conn.commit()
+            project = company_runtime.get_project(created["project_id"])
+            agent_id = project["tasks"][0]["assigned_agent_id"]
+            state = company_runtime.get_workplace_state()
+            agent = next(item for item in state["agents"] if item["id"] == agent_id)
+            self.assertEqual(agent["task_id"], created["task_id"])
+            self.assertEqual(agent["task_status"], "RUNNING")
+            self.assertEqual(agent["activity"], "working")
+        finally:
+            conn.close()
+
     def test_empty_objective_is_rejected(self):
         with self.assertRaises(ValueError):
             company_runtime.create_objective("   ")
