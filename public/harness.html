@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crafti-Up — DeepSeek Harness Agent Chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<style>
+.dsh-shell{display:grid;grid-template-columns:296px minmax(0,1fr) 330px;gap:0;min-height:calc(100vh - 67px);max-width:none;padding:0;margin:0}
+.dsh-col{border-right:1px solid var(--rule);display:flex;flex-direction:column;min-width:0;max-height:calc(100vh - 67px)}
+.dsh-col:last-child{border-right:0}
+.dsh-pad{padding:16px 18px}
+.dsh-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.dsh-sec-head h2{margin:0;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.dsh-btn-sm{padding:5px 10px;border-radius:8px;border:1px solid var(--rule);background:#ffffff08;color:var(--ink);font-size:12px;font-weight:600;min-height:30px}
+.dsh-btn-sm:hover{border-color:var(--core);color:#fff}
+.dsh-btn-sm.pri{background:var(--core);color:#0a0912;border-color:var(--core)}
+.dsh-sidebar-scroll{flex:1;overflow-y:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:16px}
+.dsh-ctrl label{font-size:11.5px;color:var(--mute);margin:0 0 5px;display:block}
+.dsh-ctrl select{margin-bottom:10px;min-height:38px;padding:7px 10px;font-size:13px;border-radius:9px}
+.dsh-toggle{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#d6d0e8;cursor:pointer;padding:6px 0}
+.dsh-toggle input{width:auto;min-height:0;margin:0;accent-color:#ef4444}
+.dsh-status-box{padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:#131024;font-size:12px;line-height:1.45}
+.dsh-status-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.dsh-provider-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid #352d5a;background:#1f1938;color:#c4b5fd}
+.dsh-provider-tag.live{border-color:#1f7a5a;background:#0d2c22;color:#6ee7b7}
+.dsh-sessions{display:flex;flex-direction:column;gap:6px}
+.dsh-sess{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--rule);border-radius:9px;background:#0e0b1a;transition:border-color .15s}
+.dsh-sess.active{border-color:var(--core);background:#1b1630}
+.dsh-sess-main{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:var(--ink)}
+.dsh-sess-main b{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsh-sess-main small{display:block;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsh-sess-del{background:none;border:0;color:#8f88ab;font-size:15px;padding:2px 6px;border-radius:6px;line-height:1}
+.dsh-sess-del:hover{color:#ff6b8b;background:#ff6b8b1a}
+
+/* Center chat */
+.dsh-chat-head{padding:14px 20px;border-bottom:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0d0a17}
+.dsh-chat-title h1{font-size:21px;margin:0;letter-spacing:-.02em}
+.dsh-chat-title p{margin:2px 0 0;font-size:12.5px;color:var(--mute)}
+.dsh-chat-badges{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dsh-ultron-link{font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:99px;border:1px solid rgba(248,113,113,0.45);background:rgba(239,68,68,0.14);color:#fecaca;text-decoration:none}
+.dsh-ultron-link.off{border-color:var(--rule);background:transparent;color:var(--mute)}
+.dsh-log{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;background:radial-gradient(ellipse 60% 40% at 50% 0%,#261d4a33,transparent 70%)}
+.dsh-empty{max-width:560px;margin:40px auto;text-align:center}
+.dsh-empty h2{font:700 22px var(--disp);text-transform:none;letter-spacing:-.02em;color:#fff;margin:0 0 8px}
+.dsh-empty p{color:var(--mute);margin:0 0 18px;font-size:14px}
+.dsh-starters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dsh-starter{padding:10px 12px;text-align:left;border:1px solid var(--rule);border-radius:10px;background:#120f21;color:#e6e0f8;font-size:12.5px;line-height:1.38;transition:border-color .15s,background .15s}
+.dsh-starter:hover{border-color:var(--core);background:#1b1630}
+.dsh-msg{display:flex;flex-direction:column;gap:6px;max-width:82%}
+.dsh-msg.user{align-self:flex-end;align-items:flex-end}
+.dsh-msg.assistant{align-self:flex-start;align-items:flex-start}
+.dsh-msg-meta{font-size:11px;color:var(--mute);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dsh-bubble{padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.dsh-msg.user .dsh-bubble{background:#251f40;border:1px solid #3c3266;color:#fff}
+.dsh-msg.assistant .dsh-bubble{background:#120f21;border:1px solid var(--rule);color:#f1ecfb}
+.dsh-tool-list{display:flex;flex-wrap:wrap;gap:6px}
+.dsh-tool-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 8px;border-radius:6px;background:#17132b;border:1px solid #342b5c;color:#c4b5fd}
+.dsh-tool-pill.ok{border-color:#1f7a5a66;color:#7cf0c9}
+.dsh-msg-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dsh-action-btn{padding:3px 9px;border-radius:99px;border:1px solid var(--rule);background:#ffffff08;color:#d8d2ee;font-size:11.5px;text-decoration:none}
+.dsh-action-btn:hover{border-color:var(--core);color:#fff}
+.dsh-action-btn.work{border-color:#ffe9b866;color:var(--core)}
+.dsh-compose{padding:14px 20px;border-top:1px solid var(--rule);background:#0d0a17;display:flex;gap:10px;align-items:flex-end}
+.dsh-compose textarea{flex:1;min-height:46px;max-height:140px;resize:vertical;background:#0a0912;border:1px solid var(--rule);border-radius:12px;padding:11px 14px;font-size:14px;line-height:1.4;color:#fff;outline:0}
+.dsh-compose textarea:focus{border-color:var(--core)}
+.dsh-compose button{min-height:46px;padding:0 20px;border-radius:12px;background:var(--core);color:#0a0912;font-weight:700;border:0;white-space:nowrap}
+.dsh-compose button:disabled{opacity:.5;cursor:wait}
+.dsh-err{padding:8px 12px;margin:0 20px 10px;border-radius:8px;border:1px solid #7f232c;background:#2a1216;color:#fecaca;font-size:12.5px}
+
+/* Right inspector */
+.dsh-tabs{display:flex;border-bottom:1px solid var(--rule);background:#0d0a17}
+.dsh-tab{flex:1;padding:12px 10px;font-size:12px;font-weight:600;color:var(--mute);background:none;border:0;border-bottom:2px solid transparent}
+.dsh-tab[aria-selected="true"]{color:var(--core);border-bottom-color:var(--core)}
+.dsh-inspector-body{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.dsh-ev{padding:8px 10px;border-left:2.5px solid #483e70;border-radius:6px;background:#120f21;font-size:11.5px;line-height:1.4}
+.dsh-ev.t-tool{border-left-color:#38bdf8}
+.dsh-ev.t-assistant{border-left-color:#7cf0c9}
+.dsh-ev.t-user{border-left-color:var(--core)}
+.dsh-ev-head{display:flex;justify-content:space-between;gap:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#fff;margin-bottom:2px}
+.dsh-ev-head small{color:var(--mute)}
+.dsh-ev-body{color:#bcb4d8;overflow-wrap:anywhere;max-height:110px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px}
+.dsh-plugin{padding:10px 11px;border:1px solid var(--rule);border-radius:9px;background:#120f21}
+.dsh-plugin b{display:flex;justify-content:space-between;font-size:12.5px;color:#fff;margin-bottom:3px}
+.dsh-plugin p{margin:0 0 6px;font-size:11.5px;color:var(--mute);line-height:1.38}
+.dsh-plugin-tools{display:flex;flex-wrap:wrap;gap:4px}
+.dsh-plugin-tools code{font-size:10px;padding:2px 6px;border-radius:4px;background:#1b1633;color:#7dd3fc;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+@media(max-width:1180px){
+  .dsh-shell{grid-template-columns:250px minmax(0,1fr)}
+  .dsh-col.inspector{display:none}
+}
+@media(max-width:860px){
+  .dsh-shell{grid-template-columns:1fr;min-height:auto}
+  .dsh-col{max-height:none;border-right:0;border-bottom:1px solid var(--rule)}
+  .dsh-log{min-height:360px;max-height:58vh}
+  .dsh-starters{grid-template-columns:1fr}
+  .dsh-msg{max-width:94%}
+  .dsh-compose{padding:12px 14px calc(88px + var(--safe-b))}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <a class="mark" href="/">Crafti-Up<sup>dsh</sup></a>
+ <nav class="nav" id="nav">
+  <a href="/">Agent Map</a>
+  <a href="/harness" aria-current="page">Agent Chat</a>
+  <a href="/console#org">Treasury</a>
+  <a href="/console#bank">Banking</a>
+  <a href="/console#boardroom">Boardroom</a>
+  <a href="/agency">Autonomous Agency</a>
+ </nav>
+ <div class="src live" id="src"><i></i><span id="hdr-status">Harness Ready</span></div>
+</header>
+
+<div class="dsh-shell">
+ <!-- Left Column: Target Agent, Model & Durable Sessions -->
+ <aside class="dsh-col">
+  <div class="dsh-sidebar-scroll">
+   <div class="dsh-status-box">
+    <div class="dsh-status-row">
+     <strong>DeepSeek Harness</strong>
+     <span class="dsh-provider-tag" id="provider-badge">Loading…</span>
+    </div>
+    <div class="mute" id="harness-meta" style="font-size:11.5px">Checking plugin runtime…</div>
+    <div style="margin-top:6px;font-size:11px">
+     <a href="https://github.com/deepseek-ai/deepseek-harness" target="_blank" rel="noopener noreferrer" style="color:#c4b5fd;text-decoration:none">deepseek-ai/deepseek-harness ↗</a>
+    </div>
+   </div>
+
+   <div class="dsh-ctrl">
+    <label for="agent-select">Target Agent (93 agents + Ultron)</label>
+    <select id="agent-select" aria-label="Target agent for DeepSeek Harness chat">
+     <option value="">Ultron Orchestrator (Command Core)</option>
+    </select>
+
+    <label for="model-select">Harness Model</label>
+    <select id="model-select" aria-label="DeepSeek Harness model">
+     <option value="deepseek-chat">DeepSeek Chat (V3)</option>
+    </select>
+
+    <label for="effort-select">Reasoning Effort</label>
+    <select id="effort-select" aria-label="Reasoning effort">
+     <option value="high">High</option>
+     <option value="low">Low</option>
+     <option value="max">Max</option>
+     <option value="off">Off</option>
+    </select>
+
+    <label class="dsh-toggle">
+     <input type="checkbox" id="ultron-bridge" checked>
+     <span>Connect &amp; speak replies via Ultron (Edge TTS)</span>
+    </label>
+   </div>
+
+   <div>
+    <div class="dsh-sec-head">
+     <h2>Sessions</h2>
+     <button type="button" class="dsh-btn-sm pri" id="new-session-btn">+ New Chat</button>
+    </div>
+    <div class="dsh-sessions" id="session-list"></div>
+   </div>
+  </div>
+ </aside>
+
+ <!-- Center Column: Multi-Turn Agent Chat -->
+ <main class="dsh-col" style="padding:0;margin:0;max-width:none">
+  <div class="dsh-chat-head">
+   <div class="dsh-chat-title">
+    <h1 id="active-agent-name">Ultron Orchestrator</h1>
+    <p id="active-agent-sub">Connected to DeepSeek Harness plugin pipeline &amp; OpenUltron voice link</p>
+   </div>
+   <div class="dsh-chat-badges">
+    <span class="dsh-ultron-link" id="ultron-link-pill">Ultron Bridge: ON</span>
+    <a class="dsh-btn-sm" href="/" style="text-decoration:none;display:inline-flex;align-items:center">View Map</a>
+   </div>
+  </div>
+
+  <div class="dsh-log" id="chat-log" aria-live="polite"></div>
+  <div class="dsh-err" id="chat-error" hidden></div>
+
+  <form class="dsh-compose" id="chat-form">
+   <textarea id="chat-input" maxlength="4000" placeholder="Message this agent via DeepSeek Harness (e.g. inspect MCP tools, remember a priority, or delegate a task to CEO Elena)…" aria-label="Message input"></textarea>
+   <button type="submit" id="chat-send">Send</button>
+  </form>
+ </main>
+
+ <!-- Right Column: Event Log & Loaded Plugins -->
+ <aside class="dsh-col inspector">
+  <div class="dsh-tabs" role="tablist">
+   <button type="button" class="dsh-tab" id="tab-events" role="tab" aria-selected="true">Event Log</button>
+   <button type="button" class="dsh-tab" id="tab-plugins" role="tab" aria-selected="false">Plugins</button>
+  </div>
+  <div class="dsh-inspector-body" id="inspector-body"></div>
+ </aside>
+</div>
+
+<script src="/voice.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const state = {
+  status: null,
+  plugins: [],
+  agents: [],
+  sessions: [],
+  sessionId: null,
+  agentId: null,
+  messages: [],
+  events: [],
+  inspectorTab: 'events',
+  sending: false,
+};
+
+const params = new URLSearchParams(location.search);
+if (params.get('session')) state.sessionId = params.get('session');
+if (params.get('agent')) {
+  const n = Number(params.get('agent'));
+  if (Number.isInteger(n) && n > 0) state.agentId = n;
+}
+
+const STARTERS = [
+  'What is CEO Elena and Cybersecurity working on right now?',
+  'List your assigned Open MCP tools and plugins',
+  'Remember that our Q2 launch priority is DeepSeek Harness',
+  'Check the treasury balance and hash-chain integrity',
+  'Delegate: build a SaaS landing page with security audit',
+  'Show the latest Boardroom SOP meetings',
+];
+
+function getSelectedAgent() {
+  if (!state.agentId) return null;
+  return state.agents.find(a => a.id === state.agentId) || null;
+}
+
+function updateHeader() {
+  const agent = getSelectedAgent();
+  $('#active-agent-name').textContent = agent ? agent.name : 'Ultron Orchestrator';
+  $('#active-agent-sub').textContent = agent
+    ? `${agent.role} · ${agent.dept} · ${agent.mcp.length} Open MCPs`
+    : `Command Core · ${state.agents.length || 93} agents · ${state.plugins.length} harness plugins`;
+  const linked = $('#ultron-bridge').checked;
+  const pill = $('#ultron-link-pill');
+  pill.textContent = linked ? 'Ultron Bridge: ON' : 'Ultron Bridge: OFF';
+  pill.className = 'dsh-ultron-link' + (linked ? '' : ' off');
+}
+
+function renderSessions() {
+  const list = $('#session-list');
+  if (!state.sessions.length) {
+    list.innerHTML = '<p class="mute" style="font-size:12px;margin:4px 0">No saved chats yet. Send a message to start a durable session.</p>';
+    return;
+  }
+  list.innerHTML = state.sessions.map(s => `
+    <div class="dsh-sess${s.id === state.sessionId ? ' active' : ''}">
+      <button type="button" class="dsh-sess-main" data-open-sess="${esc(s.id)}">
+        <b>${esc(s.title || s.agent_name)}</b>
+        <small>${esc(s.agent_name)} · ${s.message_count} msg · ${s.event_count} events</small>
+      </button>
+      <button type="button" class="dsh-sess-del" data-del-sess="${esc(s.id)}" aria-label="Delete session ${esc(s.title || s.id)}">×</button>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('[data-open-sess]').forEach(btn => {
+    btn.onclick = () => loadSession(btn.dataset.openSess);
+  });
+  list.querySelectorAll('[data-del-sess]').forEach(btn => {
+    btn.onclick = () => removeSession(btn.dataset.delSess);
+  });
+}
+
+function renderMessages() {
+  const log = $('#chat-log');
+  if (!state.messages.length) {
+    const agent = getSelectedAgent();
+    log.innerHTML = `
+      <div class="dsh-empty">
+        <h2>${agent ? `Chat with ${esc(agent.name)}` : 'OpenUltron × DeepSeek Harness'}</h2>
+        <p>${agent
+          ? `${esc(agent.role)} in ${esc(agent.dept)} is ready inside the plugin harness. Tool calls, durable events, and Ultron voice sync automatically.`
+          : 'Every message executes through the modular plugin pipeline with durable session logs, live agent lookups, memory vault sync, and CEO Boardroom delegation.'}</p>
+        <div class="dsh-starters">
+          ${STARTERS.map(t => `<button type="button" class="dsh-starter" data-starter="${esc(t)}">${esc(t)}</button>`).join('')}
+        </div>
+      </div>`;
+    log.querySelectorAll('[data-starter]').forEach(btn => {
+      btn.onclick = () => {
+        $('#chat-input').value = btn.dataset.starter;
+        sendMessage(btn.dataset.starter);
+      };
+    });
+    return;
+  }
+
+  log.innerHTML = state.messages.map((m, idx) => {
+    if (m.role === 'user') {
+      return `
+        <div class="dsh-msg user">
+          <div class="dsh-msg-meta">You · ${esc((m.ts || '').slice(11, 19))}</div>
+          <div class="dsh-bubble">${esc(m.content)}</div>
+        </div>`;
+    }
+    const tools = Array.isArray(m.tools) ? m.tools : [];
+    const toolHtml = tools.length
+      ? `<div class="dsh-tool-list">${tools.map(t => `<span class="dsh-tool-pill${t.ok !== false ? ' ok' : ''}">⚡ ${esc(t.tool)}</span>`).join('')}</div>`
+      : '';
+    return `
+      <div class="dsh-msg assistant">
+        <div class="dsh-msg-meta">
+          <strong>${esc(m.agent_name || 'Ultron Orchestrator')}</strong>
+          <span>${esc(m.provider || 'dsh-local-plugins')}</span>
+          <span>${esc((m.ts || '').slice(11, 19))}</span>
+        </div>
+        ${toolHtml}
+        <div class="dsh-bubble">${esc(m.content)}</div>
+        <div class="dsh-msg-actions">
+          <button type="button" class="dsh-action-btn" data-speak-idx="${idx}">Play Voice</button>
+          ${m.action === 'highlight_work' ? '<a class="dsh-action-btn work" href="/">View Active Chain on Map</a>' : ''}
+        </div>
+      </div>`;
+  }).join('');
+
+  log.querySelectorAll('[data-speak-idx]').forEach(btn => {
+    btn.onclick = () => {
+      const m = state.messages[Number(btn.dataset.speakIdx)];
+      if (m && window.CraftiVoice) {
+        window.CraftiVoice.speak(m.content);
+      }
+    };
+  });
+  log.scrollTop = log.scrollHeight;
+}
+
+function renderInspector() {
+  const body = $('#inspector-body');
+  if (state.inspectorTab === 'plugins') {
+    body.innerHTML = state.plugins.map(p => `
+      <div class="dsh-plugin">
+        <b><span>${esc(p.name)}</span><span class="mute" style="font-size:10px">${esc(p.category)}</span></b>
+        <p>${esc(p.description)}</p>
+        <div class="dsh-plugin-tools">
+          ${(p.tools || []).map(t => `<code>${esc(t.name)}</code>`).join('') || '<span class="mute" style="font-size:10.5px">lifecycle hook</span>'}
+        </div>
+      </div>
+    `).join('') || '<p class="mute" style="font-size:12px">No plugins registered.</p>';
+    return;
+  }
+
+  if (!state.events.length) {
+    body.innerHTML = '<p class="mute" style="font-size:12px">Session event log is empty. Send a message to inspect live <code>turn/start</code>, <code>tool/call</code>, and <code>turn/end</code> events.</p>';
+    return;
+  }
+
+  body.innerHTML = state.events.slice().reverse().map(ev => {
+    const cls = ev.type.startsWith('tool/') ? 't-tool'
+      : ev.type.startsWith('assistant/') ? 't-assistant'
+      : ev.type.startsWith('user/') ? 't-user' : '';
+    const detail = ev.content ? ev.content
+      : ev.tool ? `${ev.tool}${ev.args ? ' ' + JSON.stringify(ev.args) : ''}${ev.result ? ' → ok:' + (ev.ok !== false) : ''}`
+      : ev.reason ? `reason: ${ev.reason}`
+      : ev.model ? `${ev.model} (${ev.reasoning_effort || 'high'})` : '';
+    return `
+      <div class="dsh-ev ${cls}">
+        <div class="dsh-ev-head">
+          <span>#${ev.seq} ${esc(ev.type)}</span>
+          <small>${esc((ev.ts || '').slice(11, 19))}</small>
+        </div>
+        ${detail ? `<div class="dsh-ev-body">${esc(detail.slice(0, 200))}</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+async function fetchJson(url, opts) {
+  const r = await fetch(url, opts);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || d.detail || `HTTP ${r.status}`);
+  return d;
+}
+
+async function loadBootstrap() {
+  try {
+    const [status, pluginsData, snap, sessData] = await Promise.all([
+      fetchJson('/api/harness/status'),
+      fetchJson('/api/harness/plugins'),
+      fetchJson('/api/v2/snapshot'),
+      fetchJson('/api/harness/sessions'),
+    ]);
+    state.status = status;
+    state.plugins = pluginsData.plugins || [];
+    state.agents = snap.agents || [];
+    state.sessions = sessData.sessions || [];
+
+    const badge = $('#provider-badge');
+    badge.textContent = status.deepseek_configured ? 'DeepSeek API' : 'Local Plugins';
+    badge.className = 'dsh-provider-tag' + (status.deepseek_configured ? ' live' : '');
+    $('#harness-meta').textContent = `${status.plugin_count} plugins · ${status.tool_count} tools · ${status.agent_count} agents · Node ${status.node_version}`;
+    $('#hdr-status').textContent = status.deepseek_configured ? 'DeepSeek Live' : 'Local Plugin Loop';
+
+    const agentSel = $('#agent-select');
+    const grouped = {};
+    for (const a of state.agents) {
+      if (!grouped[a.dept]) grouped[a.dept] = [];
+      grouped[a.dept].push(a);
+    }
+    agentSel.innerHTML = '<option value="">Ultron Orchestrator (Command Core)</option>' +
+      Object.entries(grouped).map(([dept, arr]) =>
+        `<optgroup label="${esc(dept)}">` +
+        arr.map(a => `<option value="${a.id}"${a.id === state.agentId ? ' selected' : ''}>${esc(a.name)} · ${esc(a.tier)}</option>`).join('') +
+        '</optgroup>'
+      ).join('');
+
+    const modelSel = $('#model-select');
+    if (Array.isArray(status.models) && status.models.length) {
+      modelSel.innerHTML = status.models
+        .map(m => `<option value="${esc(m.id)}"${m.id === status.default_model ? ' selected' : ''}>${esc(m.label)}</option>`)
+        .join('');
+    }
+    $('#effort-select').value = status.default_reasoning_effort || 'high';
+
+    updateHeader();
+    renderSessions();
+    if (state.sessionId) {
+      await loadSession(state.sessionId);
+    } else {
+      renderMessages();
+      renderInspector();
+    }
+  } catch (err) {
+    $('#chat-error').hidden = false;
+    $('#chat-error').textContent = `Could not initialize DeepSeek Harness: ${err.message}`;
+  }
+}
+
+async function loadSession(id) {
+  try {
+    const detail = await fetchJson(`/api/harness/sessions/${encodeURIComponent(id)}`);
+    state.sessionId = detail.id;
+    state.agentId = detail.agent_id || null;
+    state.messages = detail.messages || [];
+    state.events = detail.events || [];
+    $('#agent-select').value = state.agentId ? String(state.agentId) : '';
+    $('#ultron-bridge').checked = detail.connected_ultron !== false;
+    history.replaceState(null, '', `/harness?session=${encodeURIComponent(detail.id)}${state.agentId ? `&agent=${state.agentId}` : ''}`);
+    updateHeader();
+    renderSessions();
+    renderMessages();
+    renderInspector();
+  } catch (err) {
+    // Session doesn't exist yet; start fresh with that ID
+    state.messages = [];
+    state.events = [];
+    renderMessages();
+    renderInspector();
+  }
+}
+
+async function removeSession(id) {
+  try {
+    await fetchJson(`/api/harness/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    state.sessions = state.sessions.filter(s => s.id !== id);
+    if (state.sessionId === id) {
+      state.sessionId = null;
+      state.messages = [];
+      state.events = [];
+      history.replaceState(null, '', '/harness');
+    }
+    renderSessions();
+    renderMessages();
+    renderInspector();
+  } catch (err) {
+    $('#chat-error').hidden = false;
+    $('#chat-error').textContent = err.message;
+  }
+}
+
+async function sendMessage(rawText) {
+  const clean = String(rawText || '').trim();
+  if (!clean || state.sending) return;
+  state.sending = true;
+  $('#chat-send').disabled = true;
+  $('#chat-send').textContent = 'Running…';
+  $('#chat-error').hidden = true;
+  $('#chat-input').value = '';
+
+  const connectedUltron = $('#ultron-bridge').checked;
+  state.messages.push({ role: 'user', content: clean, ts: new Date().toISOString() });
+  renderMessages();
+
+  try {
+    const res = await fetchJson('/api/harness/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session_id: state.sessionId || undefined,
+        agent_id: state.agentId,
+        message: clean,
+        connected_ultron: connectedUltron,
+        model: $('#model-select').value,
+        reasoning_effort: $('#effort-select').value,
+      }),
+    });
+    state.sessionId = res.session_id;
+    state.messages = res.session_summary?.messages || state.messages;
+    state.events = res.session_summary?.events || state.events;
+    history.replaceState(null, '', `/harness?session=${encodeURIComponent(res.session_id)}${state.agentId ? `&agent=${state.agentId}` : ''}`);
+
+    const sessData = await fetchJson('/api/harness/sessions');
+    state.sessions = sessData.sessions || [];
+    renderSessions();
+    renderMessages();
+    renderInspector();
+
+    if (connectedUltron && window.CraftiVoice && res.spoken_response) {
+      window.CraftiVoice.speak(res.spoken_response);
+    }
+    if (res.fallback_notice) {
+      $('#chat-error').hidden = false;
+      $('#chat-error').textContent = res.fallback_notice;
+    }
+  } catch (err) {
+    $('#chat-error').hidden = false;
+    $('#chat-error').textContent = err.message || 'Harness chat failed.';
+  } finally {
+    state.sending = false;
+    $('#chat-send').disabled = false;
+    $('#chat-send').textContent = 'Send';
+  }
+}
+
+$('#chat-form').onsubmit = e => {
+  e.preventDefault();
+  sendMessage($('#chat-input').value);
+};
+$('#chat-input').onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage($('#chat-input').value);
+  }
+};
+$('#new-session-btn').onclick = () => {
+  state.sessionId = null;
+  state.messages = [];
+  state.events = [];
+  $('#chat-error').hidden = true;
+  history.replaceState(null, '', state.agentId ? `/harness?agent=${state.agentId}` : '/harness');
+  renderSessions();
+  renderMessages();
+  renderInspector();
+  $('#chat-input').focus();
+};
+$('#agent-select').onchange = e => {
+  const val = Number(e.target.value);
+  state.agentId = Number.isInteger(val) && val > 0 ? val : null;
+  state.sessionId = null;
+  state.messages = [];
+  state.events = [];
+  history.replaceState(null, '', state.agentId ? `/harness?agent=${state.agentId}` : '/harness');
+  updateHeader();
+  renderSessions();
+  renderMessages();
+  renderInspector();
+};
+$('#ultron-bridge').onchange = updateHeader;
+$('#tab-events').onclick = () => {
+  state.inspectorTab = 'events';
+  $('#tab-events').setAttribute('aria-selected', 'true');
+  $('#tab-plugins').setAttribute('aria-selected', 'false');
+  renderInspector();
+};
+$('#tab-plugins').onclick = () => {
+  state.inspectorTab = 'plugins';
+  $('#tab-events').setAttribute('aria-selected', 'false');
+  $('#tab-plugins').setAttribute('aria-selected', 'true');
+  renderInspector();
+};
+
+if (window.CraftiVoice && window.CraftiVoice.loadVoiceConfig) {
+  window.CraftiVoice.loadVoiceConfig();
+}
+loadBootstrap();
+</script>
+</body>
+</html>

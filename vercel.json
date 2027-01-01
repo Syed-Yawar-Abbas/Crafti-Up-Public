@@ -2,14 +2,14 @@
   "version": 2,
   "builds": [
     {
-      "src": "crafti-up-app/app_and_demo.py",
-      "use": "@vercel/python"
+      "src": "server.js",
+      "use": "@vercel/node"
     }
   ],
   "routes": [
     {
       "src": "/(.*)",
-      "dest": "crafti-up-app/app_and_demo.py"
+      "dest": "server.js"
     }
   ]
 }

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crafti-Up — treasury, banking and boardroom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="top">
+ <a class="mark" href="/">Crafti-Up<sup>agents</sup></a>
+ <nav class="nav" id="nav"><a href="/">Agent Map</a><a href="/harness">Agent Chat</a><a href="/console#org" data-v="org">Treasury</a><a href="/console#bank" data-v="bank">Banking</a><a href="/console#boardroom" data-v="boardroom">Boardroom</a><a href="/agency">Autonomous Agency</a></nav>
+ <div class="src" id="src"><i></i><span>Connecting…</span></div>
+</header>
+<main>
+<section class="view" id="v-org">
+ <h1>Treasury</h1>
+ <p class="lede" id="org-lede"><span class="skeleton" style="display:block;width:50%"></span></p>
+ <div class="grid g4" id="stats"></div>
+ <div class="grid g2" style="margin-top:16px">
+  <div class="card"><h2>Cash balance over time</h2><div id="spark"></div></div>
+  <div class="card"><h2>Runtime bots by department</h2><div id="bots"></div></div>
+ </div>
+ <div class="card" style="margin-top:16px"><h2>Latest ledger entries</h2><div class="tablewrap" id="ledger"></div></div>
+</section>
+
+<section class="view" id="v-bank" hidden>
+ <h1>Banking</h1>
+ <p class="lede">Record a deposit on the hash-chained ledger. A 1% fee is deducted and the treasury is credited with the net amount. Settlement is simulated; no real money moves.</p>
+ <div class="grid g2">
+  <form class="card" id="payform" novalidate>
+   <h2>New deposit</h2>
+   <label for="gw">Channel</label>
+   <select id="gw"><option>Meezan Bank</option><option>NayaPay</option><option>Stripe Integration</option></select>
+   <label for="amt">Amount (USD)</label>
+   <input id="amt" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" value="250" required>
+   <p class="mute" id="fee" style="margin:-4px 0 14px"></p>
+   <button class="btn" id="paybtn" type="submit">Record deposit</button>
+   <div id="receipt" aria-live="polite"></div>
+  </form>
+  <div class="card"><h2>Ledger</h2><div id="ledger2" class="tablewrap"></div>
+   <p style="margin:14px 0 0"><button class="btn ghost" id="verify">Verify hash chain</button> <span id="vres" class="mute"></span></p></div>
+ </div>
+</section>
+
+<section class="view" id="v-boardroom" hidden>
+ <h1>Boardroom</h1>
+ <p class="lede">Active department managers read a proposal, argue from their remit and vote. Every meeting is saved.</p>
+ <div class="grid g2">
+  <form class="card" id="debform">
+   <h2>New proposal</h2>
+   <label for="ptitle">Proposal</label><input id="ptitle" value="Upgrade the Stripe payments layer" maxlength="200" required>
+   <label for="ptarget">Target module</label><input id="ptarget" value="payments.py" maxlength="120">
+   <button class="btn" id="debbtn" type="submit">Convene the board</button>
+  </form>
+  <div class="card"><h2>Transcript</h2><div id="transcript"><p class="empty">No meeting run yet.</p></div></div>
+ </div>
+ <div class="card" style="margin-top:16px"><h2>Past meetings</h2><div id="meetings" class="tablewrap"></div></div>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const VIEWS=['org','bank','boardroom'];
+function show(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='org';
+ VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
+ document.querySelectorAll('#nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ document.title='Crafti-Up — '+{org:'Treasury',bank:'Banking',boardroom:'Boardroom'}[v]}
+addEventListener('hashchange',show);show();
+async function api(url,opt){const r=await fetch(url,opt);let d=null;try{d=await r.json()}catch(e){}
+ if(!r.ok)throw new Error((d&&(typeof d.detail==='string'?d.detail:(d.detail&&d.detail[0]&&d.detail[0].msg)))||('Request failed ('+r.status+')'));return d}
+function ledgerTable(rows){if(!rows.length)return'<p class="empty">No transactions yet. Record a deposit under Banking.</p>';
+ return'<table><thead><tr><th>#</th><th>Type</th><th class="n">Cash</th><th class="n">Balance</th><th>When</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r.seq_no}</td><td>${esc(r.entry_type)}</td><td class="n ${r.cash_delta<0?'bad':'ok'}">${usd(r.cash_delta)}</td><td class="n">${usd(r.running_cash_balance)}</td><td class="mute">${esc((r.created_at||'').replace('T',' ').slice(0,16))}</td></tr>`).join('')+'</tbody></table>'}
+function spark(rows){if(rows.length<2)return'<p class="empty">The chart appears after two ledger entries.</p>';
+ const v=rows.map(r=>r.running_cash_balance).reverse(),mn=Math.min(...v),mx=Math.max(...v),w=400,h=120,sp=mx-mn||1;
+ const pts=v.map((y,i)=>`${(i/(v.length-1)*w).toFixed(1)},${(h-8-(y-mn)/sp*(h-16)).toFixed(1)}`).join(' ');
+ return`<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Cash balance over the last ${v.length} entries"><polyline points="${pts}" fill="none" stroke="var(--core)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="mute">${usd(mn)} to ${usd(mx)} over the last ${v.length} entries</div>`}
+async function loadOrg(){
+ try{const [d,ver]=await Promise.all([api('/api/dashboard'),api('/api/ledger/verify')]);
+  const a=d.account||{},ok=ver.integrity_pass,total=(a.unallocated_cash||0)+(a.allocated_cash||0);
+  $('#src').className='src live';$('#src span').textContent='Live · updated '+new Date().toLocaleTimeString();
+  $('#org-lede').innerHTML=`${esc(a.name||'No account')} in ${esc(a.mode||'—')} mode. <span>${d.bots.length} runtime bots, ${d.meeting_count} board meetings, ${d.ledger_count} ledger entries.</span>`;
+  $('#stats').innerHTML=[['Total cash',usd(total),a.currency||''],['Free cash',usd(a.unallocated_cash),'unallocated'],['Ledger',`<span class="${ok?'ok':'bad'}">${ok?'Intact':'Broken'}</span>`,esc(ver.message)],['Kill switch',`<span class="${a.kill_switch_active?'bad':'ok'}">${a.kill_switch_active?'Active':'Off'}</span>`,'trading '+(a.kill_switch_active?'halted':'permitted')]]
+   .map(([t,v,s])=>`<div class="card stat"><h2>${t}</h2><b>${v}</b><small>${s}</small></div>`).join('');
+  const by={};d.bots.forEach(b=>by[b.department]=(by[b.department]||0)+1);
+  $('#bots').innerHTML=Object.entries(by).map(([k,n])=>`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1a1630"><span>${esc(k.replace(/_/g,' '))}</span><span class="mute">${n}</span></div>`).join('')||'<p class="empty">No bots registered.</p>';
+  $('#ledger').innerHTML=ledgerTable(d.ledger);$('#spark').innerHTML=spark(d.ledger);
+ }catch(e){$('#src').className='src';$('#src span').textContent='Offline';$('#org-lede').textContent='Could not load data: '+e.message}
+}
+async function loadBank(){try{const l=await api('/api/ledger');$('#ledger2').innerHTML=ledgerTable(l.slice(0,10))}catch(e){$('#ledger2').innerHTML='<p class="empty bad">'+esc(e.message)+'</p>'}}
+function feeHint(){const a=parseFloat($('#amt').value);$('#fee').textContent=a>0?`Fee ${usd(a*.01)}, treasury receives ${usd(a*.99)}.`:'Enter an amount above zero.'}
+$('#amt').oninput=feeHint;feeHint();
+$('#payform').onsubmit=async e=>{e.preventDefault();const amount=parseFloat($('#amt').value),b=$('#paybtn'),r=$('#receipt');
+ if(!(amount>0)){r.innerHTML='<div class="receipt err">Enter an amount above zero.</div>';return}
+ b.disabled=true;
+ try{const d=await api('/api/payment/process',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount,gateway:$('#gw').value})});
+  r.innerHTML=`<div class="receipt"><b class="ok">Recorded</b><dl><dt>Reference</dt><dd>${esc(d.reference_id)}</dd><dt>Ledger entry</dt><dd>#${d.ledger_seq}</dd><dt>Amount</dt><dd>${usd(d.amount)}</dd><dt>Fee</dt><dd>${usd(d.fee)}</dd><dt>Net credited</dt><dd>${usd(d.net_credited)}</dd></dl></div>`;
+  loadBank();loadOrg()}
+ catch(err){r.innerHTML=`<div class="receipt err"><b class="bad">Not recorded</b><br>${esc(err.message)}</div>`}
+ b.disabled=false};
+$('#verify').onclick=async()=>{try{const v=await api('/api/ledger/verify');$('#vres').className=v.integrity_pass?'ok':'bad';$('#vres').textContent=v.message}catch(e){$('#vres').textContent=e.message}};
+const VOTE={APPROVE:['ok','Approve'],REJECT:['bad','Reject'],ABSTAIN:['warn','Abstain']};
+function renderMeeting(m){const t=m.tally||{};return`<p><b>${esc(m.proposal)}</b> <span class="chip ${m.status==='Passed'?'ok':'bad'}">${esc(m.status)}</span> <span class="mute">${t.approve} approve · ${t.reject} reject · ${t.abstain} abstain</span></p>`+
+ m.debate.map(n=>{const v=VOTE[n.vote]||VOTE.ABSTAIN;return`<div class="speech" style="--c:var(--${v[0]})"><p>${esc(n.statement)}</p><small><span class="chip ${v[0]}">${v[1]}</span> ${esc((n.department||'').replace(/_/g,' '))}</small></div>`}).join('')}
+async function loadMeetings(){try{const ms=await api('/api/boardroom');
+ $('#meetings').innerHTML=ms.length?'<table><thead><tr><th>#</th><th>Proposal</th><th>Directive</th><th class="n">Agreement</th><th>When</th></tr></thead><tbody>'+ms.slice(0,15).map(m=>{const t=m.transcript;const p=t&&t.proposal?t.proposal:m.symbol;return`<tr><td>${m.id}</td><td>${esc(p)}</td><td>${esc(m.directive)}</td><td class="n">${Math.round(m.confidence*100)}%</td><td class="mute">${esc((m.candle_ts||'').replace('T',' ').slice(0,16))}</td></tr>`}).join('')+'</tbody></table>':'<p class="empty">The board has not met yet.</p>'}catch(e){$('#meetings').innerHTML='<p class="empty bad">'+esc(e.message)+'</p>'}}
+$('#debform').onsubmit=async e=>{e.preventDefault();const title=$('#ptitle').value.trim();if(!title){$('#transcript').innerHTML='<p class="bad">Enter a proposal first.</p>';return}
+ const b=$('#debbtn');b.disabled=true;$('#transcript').innerHTML='<div class="skeleton"></div>';
+ try{const m=await api(`/api/boardroom/debate?proposal=${encodeURIComponent(title)}&target=${encodeURIComponent($('#ptarget').value)}`);$('#transcript').innerHTML=renderMeeting(m);loadMeetings();loadOrg()}
+ catch(err){$('#transcript').innerHTML='<p class="bad">'+esc(err.message)+'</p>'}b.disabled=false};
+loadOrg();loadBank();loadMeetings();setInterval(()=>{if(!document.hidden)loadOrg()},30000);
+</script>
+<script src="/voice.js"></script><script>CraftiVoice.mount()</script>
+</body>
+</html>

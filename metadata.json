@@ -1,0 +1,6 @@
+{
+  "name": "Crafti-Up",
+  "description": "Interactive organization map of 93 AI agents across 24 departments with Treasury, simulated Banking hash-chained ledger, Boardroom governance reviews, and the Jarvis/Yawar operations assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

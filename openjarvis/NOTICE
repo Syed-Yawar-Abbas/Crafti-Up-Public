@@ -1,0 +1,17 @@
+Crafti-Up includes files imported and adapted from OpenJarvis
+https://github.com/open-jarvis/OpenJarvis
+
+Copyright 2025 The OpenJarvis Authors
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use these files except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Imported / adapted files:
+- openjarvis/LICENSE (official Apache 2.0 license)
+- openjarvis/personas/jarvis.md (from configs/openjarvis/prompts/personas/jarvis.md)
+- openjarvis/personas/neutral.md (from configs/openjarvis/prompts/personas/neutral.md)
+- openjarvis/templates/*.toml (all 16 templates from src/openjarvis/templates/data/)
+- lib/openjarvis.js SystemPromptBuilder, currentTimeSection & TOML loader
+  (adapted from src/openjarvis/prompt/builder.py and src/openjarvis/prompt/time_context.py)

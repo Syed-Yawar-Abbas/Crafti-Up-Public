@@ -1,152 +1,99 @@
 # Crafti-Up
 
-Source repository for the Crafti-Up bot project.
+Interactive organization map and multi-agent command center for **93 AI agents across 24 departments**, built with **Node.js (>=22)**, **Express 5**, vanilla **HTML/CSS/SVG/JavaScript**, and a persistent **JSON file database** (`data/crafti_up_db.json`).
 
-## Crafti-Up Python application
+## Architecture
 
-The original Python project files and blueprint are in `crafti-up-app/`.
-The SQLite database is intentionally not included because it may contain
-account and ledger data. To run locally or in Colab:
+- **Backend:** Node.js (>=22, ES Modules) + Express 5 (`server.js`) listening on `PORT` (defaults to `3000`).
+- **Frontend:** Static HTML, CSS, SVG, and vanilla JavaScript served from `public/`:
+  - `/` (`public/home.html`) — Interactive radial organization map with monochrome standby / colored active department routing, CEO-led Boardroom & SOP delegation, closed-loop review controls, and per-agent open MCP panels.
+  - `/harness` (`public/harness.html`) — DeepSeek Harness (`dsh`) multi-agent chat workspace wired to all 93 agents, durable event-sourced sessions, plugin/tool trace cards, live event log inspector, and OpenUltron ElevenLabs voice playback.
+  - `/console` (`public/dashboard.html`) — Treasury, simulated Banking ledger, and Boardroom meeting log.
+  - `/agency` (`public/agency.html`) — Autonomous Agency execution view and memory log.
+  - `/voice.js` — Floating OpenUltron voice/chat interface backed by DeepSeek Harness and 3-tier TTS: free **Edge Neural TTS** (`@andresaya/edge-tts`), optional **ElevenLabs API**, and built-in **Browser Web Speech API** fallback.
+- **Data & Persistence:** File-based JSON store (`lib/store.js` → `data/crafti_up_db.json`) with atomic writes and a SHA-256 hash-chained double-entry ledger (`node:crypto`). Initial agent/department records are seeded from `data/crafti_agents_snapshot.json` and auto-equipped with open MCP configuration profiles.
+- **Core Modules (`lib/`):**
+  - `lib/deepseek-harness.js` — DeepSeek Harness (`deepseek-ai/deepseek-harness`) runtime adapter for Node 22+ featuring an everything-is-a-plugin context, hook waterfalls (`agent/pre-step`, `tools/pre-execute`, `tools/post-execute`), 8 built-in org/memory/governance plugins, append-only `SessionEvent` logs (`store.harnessSessions`), DeepSeek API tool-calling loop, and zero-key local plugin fallback.
+  - `lib/routing.js` — Strict per-department command routing, CEO Elena → Boardroom SOPs → Team Lead → Employee task delegation, and active wire/stage calculation.
+  - `lib/review-loop.js` — Closed-loop review state machine: `submit_to_lead`, `lead_send_back`, `lead_approve`, `transfer_dept`, `head_board_review`, `head_send_back`, `ceo_reject`, and `ceo_approve`.
+  - `lib/mcps.js` — Registry of 76 open/community MCP server profiles (e.g., `@21st-dev/magic`, `figma-developer-mcp`, `semgrep-mcp`, `@playwright/mcp`, `@upstash/context7-mcp`) mapped across all 93 agents and 24 departments.
+  - `lib/boardroom.js` — Records CEO Boardroom SOP meetings, Head sign-off meetings, and cross-department handoff meetings into `store.boardMeetings`.
+  - `lib/ultron.js` — OpenUltron command router connected to DeepSeek Harness (dispatches work orders to CEO Elena, handles memory/status/agent chats, and triggers agent training).
+  - `lib/payments.js` — Simulated payment intent endpoint (mock mode by default).
+  - `lib/assistant.js` — Local intent-classification assistant for `/api/voice/command`.
+- **Optional AI Gateway:** Uses `@google/genai` server-side when `GEMINI_API_KEY` is configured in the environment.
 
-```sh
-python -m pip install -r crafti-up-app/requirements.txt
-cd crafti-up-app
-python firm_db.py
-uvicorn app_and_demo:app --host 0.0.0.0 --port 8000
-```
-
-The dashboard at `/` is the interactive organization map. `/api/v2/snapshot`
-reads the 93-agent directory, 24 departments, reporting and collaboration links,
-skills, MCP metadata, and runtime-bot links from the same SQLite database used
-by the rest of the app. The directory is initialized from
-`crafti-up-app/crafti_agents_snapshot.json`; edits are saved in SQLite and are
-not overwritten on restart. The `org_*` tables keep these records normalized
-and link agents to runtime bots with foreign keys.
-The notebook's existing `corporate_*` tables are synchronized into this
-directory at startup and after its agent/MCP seeding and distillation steps;
-profile uploads are written back to those legacy rows when present.
-
-Select an agent to download its JSON template or upload a file with this shape:
-
-```json
-{
-  "agent_id": 3,
-  "skills": {
-    "technical": 0.9,
-    "comms": 0.85,
-    "compliance": 0.95,
-    "tags": ["Python", "Code review"]
-  },
-  "mcp": ["repository_search"]
-}
-```
-
-Scores range from `0` to `1`; `skills` and `mcp` can be updated independently.
-The profile panel also links a directory agent to an existing runtime bot.
-MCP names and skills are stored as metadata only; this dashboard does not
-connect to or execute MCP services. `/api/overview`, `/api/ledger`,
-`/api/boardroom`, and `/api/dashboard` continue to serve the finance/demo data.
-The Python voice assistant uses a local intent classifier and session context;
-it is not yet a general-purpose LLM agent. The Boardroom endpoint is a
-deterministic demo review, not an independent multi-agent debate. A Passed
-review does not authorize production deployment or financial activity.
-
-Set `CRAFTI_DB_PATH` to choose a writable database location.
-The app runs in DRY_RUN mode by default. Several write endpoints (including
-agent profile/runtime links, assistant teaching, and simulated payments) do not
-yet enforce user authentication. Do not expose these operations to untrusted
-users; add and test authorization before treating the service as production.
-The payment endpoint is simulated and must not be represented as a real bank
-integration.
-
-GitHub stores this source code but does not run the Python API. This project
-has not been deployed to a public web host.
-
-## Gemini with Firebase Genkit
-
-The server-side Gemini service is in `src/genkit-service.ts`; an example API
-server and test page are in `functions/` and `public/`. This is source code,
-not a deployed service. Install the server dependencies with:
+## Local Development
 
 ```sh
-npm install --prefix functions
+npm install
+cp .env.example .env   # optional; customize env vars
+npm run dev            # starts Express server on http://localhost:3000
 ```
 
-For local testing, create `.env` from `.env.example`; this file is ignored by
-Git. Node.js does not load `.env` automatically; with Node.js 20.6 or later,
-start the compiled server using
-`node --env-file=.env functions/lib/functions/src/index.js`.
-
-Other server-side routes and background jobs can import and call the service:
-
-```ts
-import { generateAIContent } from "../src/genkit-service.js";
-const text = await generateAIContent(prompt);
-```
-
-The example page uses Firebase Anonymous Authentication. Enable the Anonymous
-provider in Firebase Authentication before testing. The API verifies Firebase
-ID tokens and caps prompt size. Keep the Gemini key server-side. GitHub stores
-the code but does not execute this backend.
+## Verification & Tests
 
 ```sh
-npm --prefix functions run build
+npm run build          # syntax checks server.js and lib/*.js via node --check
+npm run lint           # same syntax checks across all server modules
+node --test lib/routing.test.js lib/mcps.test.js lib/review-loop.test.js
 ```
 
-Do not commit Gemini keys or expose them in browser code.
+## Key API Endpoints
 
-## Firebase web app
+- `GET /health` — Health check.
+- `GET /api/db/status` — Database path, size, and table row counts.
+- `GET /api/v2/snapshot` — Full directory, agents, departments, runtime bots, tables, active work state, and MCP catalog/summary.
+- `GET /api/mcps` — Open MCP server catalog and per-department assignment summary.
+- `GET /api/work/active` — Active routed tasks and stage/review wire state.
+- `POST /api/work/dispatch` — Route an objective to CEO Elena and convene the Boardroom for SOP drafting.
+- `POST /api/work/active/:taskId/stage` — Step between `boardroom`, `lead_briefing`, and `executing`.
+- `POST /api/work/active/:taskId/review` — Execute closed-loop review actions (`submit_to_lead`, `lead_send_back`, `lead_approve`, `transfer_dept`, `head_board_review`, `head_send_back`, `ceo_reject`, `ceo_approve`).
+- `DELETE /api/work/active` / `DELETE /api/work/active/:taskId` — Stand down active work and return departments to monochrome standby.
+- `PUT /api/v2/agents/:agentId/capabilities` — Update an agent's skill scores, tags, and MCP tool metadata.
+- `PUT /api/v2/agents/:agentId/runtime-link` — Link a directory agent to a runtime bot record.
+- `GET /api/boardroom` & `GET /api/boardroom/debate` — List Boardroom meetings or run a rule-based demo review.
+- `GET /api/ledger` & `GET /api/ledger/verify` — View ledger entries and verify SHA-256 hash-chain integrity.
+- `POST /api/ultron/command` & `POST /api/ultron/train-all` — Send commands to Ultron or run agent training updates.
+- `GET /api/ultron/voice-config` & `POST /api/ultron/speak` — Return 3-tier TTS config (`@andresaya/edge-tts` default, optional ElevenLabs, browser fallback) and synthesize MP3 speech server-side.
+- `GET /api/harness/status` & `GET /api/harness/plugins` — DeepSeek Harness runtime status, Node compatibility info, and loaded plugin/tool registry.
+- `GET/POST /api/harness/sessions`, `GET/DELETE /api/harness/sessions/:sessionId`, & `POST /api/harness/chat` — Durable event-sourced agent chat sessions bridged with OpenUltron.
+- `POST /api/generate` & `POST /api/agency/execute` — Optional Gemini-backed endpoints (requires `GEMINI_API_KEY`).
 
-`firebase-config.js` contains the Firebase web SDK configuration for the
-`crafti-up` project. Install the Firebase SDK in your JavaScript app:
+## Environment Variables
+
+See `.env.example` (never commit real secrets):
+
+- `PORT` — HTTP port (default `3000`).
+- `CRAFTI_DB_PATH` — Writable path for the JSON database file (default `./data/crafti_up_db.json`).
+- `DEEPSEEK_API_KEY` / `DEEPSEEK_BASE_URL` / `DEEPSEEK_MODEL` / `DEEPSEEK_REASONING_EFFORT` — DeepSeek Harness API settings (server-side only; falls back to the local plugin loop when `DEEPSEEK_API_KEY` is unset).
+- `TTS_PROVIDER` / `EDGE_TTS_VOICE` — Default TTS engine (`edge` via `@andresaya/edge-tts`, free neural voices) and voice name (default `en-US-ChristopherNeural`).
+- `ELEVENLABS_API_KEY` / `ELEVENLABS_VOICE_ID` / `ELEVENLABS_MODEL_ID` — Optional ElevenLabs REST TTS credentials and voice settings (server-side only).
+- `GEMINI_API_KEY` — Optional server-side Gemini API key.
+- `GROQ_API_KEY` / `GROQ_MODEL` — Optional server-side provider settings.
+- `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` — Optional Stripe keys (payment endpoint runs in simulated mode by default).
+
+## Deployment
+
+### Railway (Recommended for persistent JSON storage)
+
+`railway.json` uses **Nixpacks** to install dependencies, run `npm run build`, and start the Express server with `npm start` (`node server.js`). The server listens on Railway's `PORT` and exposes `/health`.
+
+To persist `crafti_up_db.json` across deploys, attach a **Railway Volume** mounted at `/data` and set:
 
 ```sh
-npm install firebase
+CRAFTI_DB_PATH=/data/crafti_up_db.json
 ```
 
-Import `app` and `analytics` from `firebase.js` where needed. `analytics` is a
-promise that resolves to the Analytics instance when supported, or `null` when
-the current environment does not support Analytics.
+### Vercel
 
-The web configuration is intended to be included in client-side code; it is
-not a Firebase Admin credential. Protect data with Firebase Security Rules and
-restrict the API key in Google Cloud as appropriate. Firebase Authentication,
-Firestore, and other services must be enabled and configured separately.
+`vercel.json` routes all requests to `server.js` using `@vercel/node`.
 
-The Firebase console currently reports that this app is not linked to a Google
-Analytics stream. The SDK config includes a `measurementId`, but Analytics
-reporting requires linking or creating a stream for this app in the Firebase
-console. Until then, Firebase app initialization works independently; skip
-Analytics if you do not want reporting.
+> **Persistence caveat:** Vercel serverless functions use an ephemeral filesystem. Writes to `data/crafti_up_db.json` will not persist reliably across serverless invocations. Use Railway with a persistent volume (or swap the store for a hosted database) if you need durable writes in production.
 
-## Connect Colab
+## Honest Limitations & Security Notes
 
-Open [the notebook in Google Colab](https://colab.research.google.com/github/Syed-Yawar-Abbas/Crafti-Up-Public/blob/main/Crafti-Up-Colab.ipynb)
-and run its cells from top to bottom. `Crafti-Up-Colab.ipynb` is the canonical
-notebook for running the Python app; use it instead of maintaining separate,
-diverging copies. This uses a temporary Colab runtime; it does not deploy the
-app as a permanent website. The dashboard's voice interface previews routing
-only, and the organization map reflects bots registered in that demo database.
-`GITHUB_TOKEN` is only needed if you choose to push additional changes from
-Colab.
-
-The notebook creates a separate demo database and does not upload or overwrite
-your existing database.
-
-
-## Railway deployment and persistence
-
-The Python service is built from `crafti-up-app/Dockerfile` (set Railway's
-service root directory to `/crafti-up-app`, or configure the Dockerfile path
-accordingly). The container listens on Railway's `PORT` and exposes `/health`.
-
-**Attach a Railway Volume before using the SQLite database for persistent data.**
-Mount the volume at `/data` and set `CRAFTI_DB_PATH=/data/crafti_up_firm.db`.
-Without a persistent volume, SQLite data stored in the container filesystem can
-be lost when Railway replaces or redeploys the container. Back up the database
-before changing mounts or deployment settings.
-
-The Node/Genkit service under `functions/` is a separate service and is not
-started by the Python Dockerfile. It must be deployed and configured separately
-if you want to use its `/api/generate` endpoint. The Python app's voice endpoint
-does not currently call that Genkit service.
+- **MCP entries are configuration metadata:** The 76 open MCP servers assigned to the 93 agents store authentic package names, categories, source repositories, and purposes—the server does not connect to or execute remote MCP servers.
+- **Simulated finance & governance modes:** `/api/payment/process` runs in simulated/mock mode, Treasury runs in `DRY_RUN`, and deterministic Boardroom reviews are not independent production or financial authorizations.
+- **Authentication:** Write endpoints (agent capability edits, active work dispatch/review, assistant teaching, simulated payments) do not yet enforce user authentication. Add authorization before exposing this service to untrusted users.
+- **Legacy artifacts:** The earlier Python/FastAPI source files (`crafti-up-app/app_and_demo.py`, `firm_db.py`, `requirements.txt`) and separate Firebase Genkit `functions/` service referenced by older docs are no longer present in this repository. Only blueprint/static reference assets remain under `crafti-up-app/`.

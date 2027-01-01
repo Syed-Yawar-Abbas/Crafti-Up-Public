@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crafti-Up — Autonomous Agency OS 24/7 Auto-Pilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<style>
+.agency-grid { display: grid; grid-template-columns: 360px minmax(0,1fr) 340px; gap: 20px; align-items: start; }
+@media (max-width: 1200px) { .agency-grid { grid-template-columns: 1fr; } }
+.step-card { border-left: 3px solid var(--core, #ffe9b8); padding: 14px 16px; background: rgba(255,255,255,0.02); border-radius: 8px; margin-bottom: 12px; }
+.deliverable-tab { display: inline-flex; padding: 6px 14px; border-radius: 99px; background: rgba(255,255,255,0.06); border: 1px solid var(--rule, #241f3a); cursor: pointer; font-size: 13px; font-weight: 500; margin-right: 8px; color: var(--mute, #8f88ab); }
+.deliverable-tab.active { background: #ffe9b822; border-color: var(--core, #ffe9b8); color: #fff; }
+pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; line-height: 1.5; }
+.memory-item { padding: 10px 12px; background: rgba(0,0,0,0.25); border: 1px solid var(--rule); border-radius: 8px; margin-bottom: 8px; font-size: 12.5px; cursor: pointer; transition: border-color .15s; }
+.memory-item:hover { border-color: var(--core); }
+.badge-pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 4px rgba(52,211,153,0.2); animation: pulse 2s infinite; }
+@keyframes pulse { 0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52,211,153,0.4); } 70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(52,211,153,0); } 100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+</style>
+</head>
+<body>
+<header class="top">
+ <a class="mark" href="/">Crafti-Up<sup>agency</sup></a>
+ <nav class="nav" id="nav">
+  <a href="/">Agent Map</a>
+  <a href="/harness">Agent Chat</a>
+  <a href="/console#org">Treasury</a>
+  <a href="/console#bank">Banking</a>
+  <a href="/console#boardroom">Boardroom</a>
+  <a href="/agency" aria-current="page">Autonomous Agency</a>
+ </nav>
+ <div class="src live" id="src"><i>icon</i><span>24/7 Auto-Pilot Active</span></div>
+</header>
+
+<main style="padding: 24px 28px; max-width: 1600px; margin: 0 auto;">
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+  <div>
+   <h1 style="font: 700 32px var(--disp); letter-spacing: -0.03em; margin: 0 0 6px;">Enterprise Autonomous Agency OS</h1>
+   <p class="mute" style="margin: 0; font-size: 15px;">Dedicated departmental neural brains operating 24/7 via automated background cron workers.</p>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+   <button id="train-all-btn" class="btn" style="background:#dc2626;color:#fff;font-weight:700;font-size:13px;padding:10px 16px;border-radius:10px;">⚡ Train All 93 Agents (1000x Neural Upgrade)</button>
+   <div style="display:flex;gap:12px;align-items:center;background:rgba(255,255,255,0.03);padding:10px 16px;border:1px solid var(--rule);border-radius:12px;">
+    <span class="badge-pulse"></span>
+    <div>
+     <strong id="autopilot-status-text" style="display:block;font-size:13px;color:#34d399;">24/7 Auto-Pilot: Running</strong>
+     <small class="mute">Zero user interaction required</small>
+    </div>
+    <button id="toggle-autopilot-btn" class="btn ghost" style="font-size:12px;padding:4px 10px;margin-left:12px;">Pause</button>
+   </div>
+  </div>
+ </div>
+
+ <div class="agency-grid">
+  <!-- Left Column: Objective & Squad Configuration -->
+  <div>
+   <div class="card" style="margin-bottom: 20px;">
+    <h2>1. Define Objective</h2>
+    <p class="mute" style="font-size: 13px; margin: 6px 0 14px;">Delegate tasks to specialized department brains.</p>
+    <form id="agency-form">
+     <textarea id="objective" rows="4" style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; color: #fff; font: inherit; resize: vertical;" placeholder="e.g. Build full SaaS marketing landing page with React and Tailwind, and execute a deep security audit." required>Build full SaaS marketing landing page with React and Tailwind, and execute a deep security audit.</textarea>
+     
+     <label style="display: block; margin: 14px 0 8px; font-weight: 500; font-size: 13px; color: var(--mute);">Active Department Squad</label>
+     <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px;">
+      <label class="chip l"><input type="checkbox" name="squad" value="CEO Elena" checked> CEO Elena</label>
+      <label class="chip l"><input type="checkbox" name="squad" value="Tech Lead James" checked> Tech Lead James</label>
+      <label class="chip l"><input type="checkbox" name="squad" value="Designer Jessica" checked> Designer Jessica</label>
+      <label class="chip l"><input type="checkbox" name="squad" value="Security Sarah" checked> Security Sarah</label>
+      <label class="chip l"><input type="checkbox" name="squad" value="QA David" checked> QA David</label>
+      <label class="chip l"><input type="checkbox" name="squad" value="Marketing Daniel" checked> Marketing Daniel</label>
+     </div>
+
+     <button type="submit" class="btn" id="exec-btn" style="width: 100%; justify-content: center; min-height: 48px; background: #ffe9b8; color: #0a0912; font-weight: 700; border-radius: 10px; font-size: 15px;">🚀 Deploy Autonomous Agency</button>
+    </form>
+   </div>
+
+   <div class="card">
+    <h2>Enterprise Presets</h2>
+    <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
+     <button class="btn ghost preset-btn" data-text="Conduct competitive market analysis and compile research report on autonomous AI tools.">📊 Market Research & Analysis</button>
+     <button class="btn ghost preset-btn" data-text="Architect secure multi-tenant database schema with encrypted backup pipelines.">🔒 Database Schema & Architecture</button>
+     <button class="btn ghost preset-btn" data-text="Design and code real-time collaborative whiteboard web app with multiplayer sync.">✨ Collaborative Whiteboard App</button>
+    </div>
+   </div>
+  </div>
+
+  <!-- Middle Column: Live Execution Stream & Deliverables -->
+  <div>
+   <div class="card" style="margin-bottom: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+     <h2 style="margin: 0;">2. Agent Execution Stream</h2>
+     <span id="exec-status" class="mute">Idle · Waiting for objective</span>
+    </div>
+    <div id="execution-stream" style="min-height: 180px; max-height: 340px; overflow-y: auto; padding-right: 4px;">
+     <p class="empty">No agency run initiated yet. Submit an objective on the left or let Auto-Pilot run in the background.</p>
+    </div>
+   </div>
+
+   <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+     <h2 style="margin: 0;">3. Deliverables Vault</h2>
+     <div id="deliverable-tabs"></div>
+    </div>
+    <div id="deliverable-content">
+     <p class="empty">Deliverables (reports, code, designs) will appear here upon completion.</p>
+    </div>
+   </div>
+  </div>
+
+  <!-- Right Column: 24/7 Background Cron & Persistent Memory Vault -->
+  <div>
+   <div class="card" style="margin-bottom: 20px;">
+    <h2>⚙️ 24/7 Auto-Pilot Background Feed</h2>
+    <p class="mute" style="font-size: 12px; margin: 6px 0 12px;">Autonomous cron worker running background objectives.</p>
+    <div id="background-activity-list" style="max-height: 220px; overflow-y: auto; margin-bottom: 14px;">
+     <p class="empty">Loading background activity...</p>
+    </div>
+   </div>
+
+   <div class="card">
+    <h2>🧠 Persistent Memory Vault</h2>
+    <p class="mute" style="font-size: 12px; margin: 6px 0 10px;">Saved across sessions. The AI never forgets.</p>
+    <div id="memory-list" style="max-height: 220px; overflow-y: auto;">
+     <p class="empty">Loading memories...</p>
+    </div>
+   </div>
+  </div>
+ </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.onclick = () => {
+    $('#objective').value = btn.dataset.text;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+});
+
+let currentDeliverables = [];
+
+async function loadStatus() {
+  try {
+    const res = await fetch('/api/autonomous/status');
+    const data = await res.json();
+    const isRunning = data.autoPilot;
+    $('#autopilot-status-text').textContent = isRunning ? '24/7 Auto-Pilot: Running' : '24/7 Auto-Pilot: Paused';
+    $('#autopilot-status-text').style.color = isRunning ? '#34d399' : '#f87171';
+    $('#toggle-autopilot-btn').textContent = isRunning ? 'Pause' : 'Resume';
+
+    const bgList = $('#background-activity-list');
+    if (!data.activityLog || data.activityLog.length === 0) {
+      bgList.innerHTML = '<p class="empty">Background worker queued. First cycle in progress...</p>';
+    } else {
+      bgList.innerHTML = data.activityLog.slice(0, 10).map(l => `
+        <div style="padding:8px 10px; background:rgba(0,0,0,0.2); border:1px solid var(--rule); border-radius:6px; margin-bottom:6px; font-size:12px;">
+          <div style="display:flex;justify-content:space-between;color:var(--core);margin-bottom:2px;">
+            <strong>${esc(l.agent)}</strong>
+            <small class="mute">${esc((l.completed_at||'').replace('T',' ').slice(11,19))}</small>
+          </div>
+          <p style="margin:0;color:var(--mute);">${esc(l.objective)}</p>
+        </div>
+      `).join('');
+    }
+  } catch (e) {}
+}
+
+async function loadMemories() {
+  try {
+    const res = await fetch('/api/agency/memory');
+    const data = await res.json();
+    const list = $('#memory-list');
+    if (!data.memories || data.memories.length === 0) {
+      list.innerHTML = '<p class="empty">No saved memories yet.</p>';
+      return;
+    }
+    list.innerHTML = data.memories.slice(0, 8).map(m => `
+      <div class="memory-item" onclick="loadMemoryToObjective(${JSON.stringify(m.objective || m.note).replace(/"/g, '&quot;')})">
+        <div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:3px;color:var(--core);">
+          <span>${esc(m.title || m.objective?.slice(0, 25) || 'Memory')}</span>
+        </div>
+        <p style="margin:0;color:var(--mute);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${esc(m.objective || m.note)}</p>
+      </div>
+    `).join('');
+  } catch (err) {
+    $('#memory-list').innerHTML = '<p class="empty bad">Could not load memories.</p>';
+  }
+}
+
+function loadMemoryToObjective(text) {
+  $('#objective').value = text;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+$('#toggle-autopilot-btn').onclick = async () => {
+  try {
+    const statusRes = await fetch('/api/autonomous/status');
+    const st = await statusRes.json();
+    const nextState = !st.autoPilot;
+    await fetch('/api/autonomous/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ autoPilot: nextState })
+    });
+    loadStatus();
+  } catch (e) {}
+};
+
+$('#agency-form').onsubmit = async e => {
+  e.preventDefault();
+  const objective = $('#objective').value.trim();
+  const squadCheckboxes = document.querySelectorAll('input[name="squad"]:checked');
+  const squad = Array.from(squadCheckboxes).map(cb => cb.value);
+  const btn = $('#exec-btn');
+  const status = $('#exec-status');
+  const stream = $('#execution-stream');
+  const tabsContainer = $('#deliverable-tabs');
+  const contentContainer = $('#deliverable-content');
+
+  if (!objective) return;
+
+  btn.disabled = true;
+  btn.textContent = '🤖 Agency Working on Your Behalf...';
+  status.className = 'ok';
+  status.textContent = 'Active · Department Brains Collaborating';
+  stream.innerHTML = '<div style="display:flex;align-items:center;gap:12px;padding:20px;color:var(--mute);"><div class="skeleton" style="width:24px;height:24px;border-radius:50%;"></div><span>CEO Elena is delegating milestones across departmental neural minds...</span></div>';
+  tabsContainer.innerHTML = '';
+  contentContainer.innerHTML = '<p class="empty">Synthesizing deliverables...</p>';
+
+  try {
+    const res = await fetch('/api/agency/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ objective, squad })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Execution failed.');
+
+    status.textContent = 'Completed & Saved to Memory';
+    
+    stream.innerHTML = (data.steps || []).map((s, idx) => `
+      <div class="step-card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <strong>${esc(s.agent)}</strong>
+          <span class="mute">${esc(s.department)}</span>
+        </div>
+        <p style="margin:0 0 6px;color:var(--ink);font-size:13.5px;">${esc(s.thought)}</p>
+        <small style="color:var(--core);">Action: ${esc(s.action)}</small>
+      </div>
+    `).join('') || '<p class="empty">Completed.</p>';
+
+    currentDeliverables = data.deliverables || [];
+    if (currentDeliverables.length > 0) {
+      tabsContainer.innerHTML = currentDeliverables.map((d, i) => `
+        <button class="deliverable-tab ${i===0?'active':''}" data-index="${i}">${esc(d.title)}</button>
+      `).join('');
+
+      renderDeliverable(0);
+
+      document.querySelectorAll('.deliverable-tab').forEach(tab => {
+        tab.onclick = () => {
+          document.querySelectorAll('.deliverable-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          renderDeliverable(Number(tab.dataset.index));
+        };
+      });
+    } else {
+      contentContainer.innerHTML = '<p class="empty">No deliverables generated.</p>';
+    }
+
+    loadMemories();
+    loadStatus();
+
+  } catch (err) {
+    status.className = 'bad';
+    status.textContent = 'Execution Error';
+    stream.innerHTML = `<p class="bad" style="padding:16px;">${esc(err.message)}</p>`;
+    contentContainer.innerHTML = '<p class="empty bad">Failed to produce deliverables.</p>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🚀 Deploy Autonomous Agency';
+  }
+};
+
+function renderDeliverable(index) {
+  const d = currentDeliverables[index];
+  if (!d) return;
+  const container = $('#deliverable-content');
+  if (d.type === 'code') {
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span class="mute" style="font-size:12px;">Source Code / Artifact</span>
+        <button class="btn ghost" style="font-size:12px;padding:4px 10px;" onclick="navigator.clipboard.writeText(currentDeliverables[${index}].content);alert('Copied to clipboard!');">📋 Copy Code</button>
+      </div>
+      <pre style="background:#0b0914;padding:16px;border-radius:10px;border:1px solid var(--rule);overflow:x:auto;max-height:340px;margin:0;"><code>${esc(d.content)}</code></pre>
+    `;
+  } else {
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span class="mute" style="font-size:12px;">Research & Strategy Report</span>
+        <button class="btn ghost" style="font-size:12px;padding:4px 10px;" onclick="navigator.clipboard.writeText(currentDeliverables[${index}].content);alert('Copied to clipboard!');">📋 Copy Report</button>
+      </div>
+      <div style="background:#0b0914;padding:16px;border-radius:10px;border:1px solid var(--rule);max-height:340px;overflow-y:auto;white-space:pre-wrap;font:13.5v/1.6 var(--body);">${esc(d.content)}</div>
+    `;
+  }
+}
+
+$('#train-all-btn').onclick = async () => {
+  const btn = $('#train-all-btn');
+  btn.disabled = true;
+  btn.textContent = '⚡ Training All 93 Agents (1000x)...';
+  try {
+    const res = await fetch('/api/ultron/train-all', { method: 'POST' });
+    const data = await res.json();
+    alert(data.message || 'All 93 agents successfully upgraded to 1000x hyper-intelligence!');
+  } catch (e) {
+    alert('Training failed.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⚡ Train All 93 Agents (1000x Neural Upgrade)';
+  }
+};
+
+loadMemories();
+loadStatus();
+setInterval(loadStatus, 10000);
+</script>
+<script src="/voice.js"></script><script>try{CraftiVoice.mount()}catch(e){}</script>
+</body>
+</html>
