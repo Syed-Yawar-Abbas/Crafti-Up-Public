@@ -37,7 +37,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path("workplace.html").read_text(encoding="utf-8")
-          match = re.search(r'<script type="module">\\s*(.*?)\\s*</script>', html, re.S)
+          match = re.search(r'<script type="module">\s*(.*?)\s*</script>', html, re.S)
           if not match:
               raise SystemExit("3D workplace module script was not found")
           Path("/tmp/crafti-workplace.mjs").write_text(match.group(1), encoding="utf-8")
