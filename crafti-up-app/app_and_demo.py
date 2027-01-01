@@ -38,6 +38,10 @@ def dashboard():
 def console():
     return FileResponse(APP_DIR / "dashboard.html")
 
+@app.get("/workplace", include_in_schema=False)
+def workplace():
+    return FileResponse(APP_DIR / "workplace.html")
+
 @app.get("/site.css", include_in_schema=False)
 def site_css():
     return FileResponse(APP_DIR / "site.css", media_type="text/css")
@@ -115,6 +119,11 @@ def read_company_project(project_id: str):
         return company_runtime.get_project(project_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Project not found.") from exc
+
+@app.get("/api/company/workplace", dependencies=[Depends(require_company_operator)])
+def read_company_workplace():
+    """Read-only live state for the 3D workplace; no activity is simulated here."""
+    return company_runtime.get_workplace_state()
 
 @app.on_event("startup")
 def start_company_runtime():

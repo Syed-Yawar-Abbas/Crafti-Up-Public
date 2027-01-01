@@ -8,6 +8,7 @@ external action. Those require separately authorised tool adapters.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sqlite3
 import time
@@ -22,6 +23,8 @@ import firm_db
 MODEL = os.getenv("CRAFTI_COMPANY_MODEL", "gemini-2.5-flash")
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
 LEASE_SECONDS = 180
+MAX_ATTEMPTS = 3
+logger = logging.getLogger(__name__)
 
 
 def now() -> str:
@@ -178,6 +181,76 @@ def _parse_json(text: str) -> dict[str, Any]:
     return data
 
 
+def _delegation_tier(manager_tier: str, required_role: str = "") -> str | None:
+    """Return the only tier this manager may directly delegate to."""
+    next_tier = {"Executive": "Director", "Director": "Lead", "Lead": "Mid"}
+    role_map = {
+        "director": "Director",
+        "department director": "Director",
+        "lead": "Lead",
+        "team lead": "Lead",
+        "employee": "Mid",
+        "specialist": "Mid",
+        "mid": "Mid",
+    }
+    if required_role:
+        requested = role_map.get(required_role.strip().lower())
+        if not requested:
+            return None
+        return requested if requested == next_tier.get(manager_tier) else None
+    return next_tier.get(manager_tier)
+
+
+def _refresh_parent_and_project(conn: sqlite3.Connection, task_id: str) -> None:
+    """Propagate terminal child outcomes to waiting parents and project status."""
+    terminal = {"DONE", "BLOCKED", "NEEDS_MANAGER"}
+    current = conn.execute(
+        "SELECT id,parent_task_id,project_id FROM company_tasks WHERE id=?",
+        (task_id,),
+    ).fetchone()
+    if not current:
+        return
+
+    parent_id = current["parent_task_id"]
+    while parent_id:
+        parent = conn.execute(
+            "SELECT id,status,project_id,parent_task_id FROM company_tasks WHERE id=?", (parent_id,)
+        ).fetchone()
+        if not parent or parent["status"] != "WAITING_CHILDREN":
+            break
+        children = conn.execute(
+            "SELECT status FROM company_tasks WHERE parent_task_id=?", (parent_id,)
+        ).fetchall()
+        statuses = [row["status"] for row in children]
+        if not statuses or any(status not in terminal for status in statuses):
+            break
+        parent_status = "DONE" if all(status == "DONE" for status in statuses) else "NEEDS_MANAGER"
+        conn.execute(
+            "UPDATE company_tasks SET status=?,updated_at=? WHERE id=?",
+            (parent_status, now(), parent_id),
+        )
+        _event(conn, parent_id, "CHILDREN_REVIEWED", None,
+               {"child_statuses": statuses, "parent_status": parent_status})
+        parent_id = parent["parent_task_id"]
+
+    project_id = current["project_id"]
+    rows = conn.execute(
+        "SELECT status FROM company_tasks WHERE project_id=?", (project_id,)
+    ).fetchall()
+    statuses = [row["status"] for row in rows]
+    if statuses and all(status in terminal for status in statuses):
+        project_status = "DONE" if all(status == "DONE" for status in statuses) else "NEEDS_MANAGER"
+        conn.execute(
+            "UPDATE company_projects SET status=?,updated_at=? WHERE id=?",
+            (project_status, now(), project_id),
+        )
+    else:
+        conn.execute(
+            "UPDATE company_projects SET status='IN_PROGRESS',updated_at=? WHERE id=?",
+            (now(), project_id),
+        )
+
+
 def process_one() -> bool:
     """Claim and process one task. Safe for multiple worker processes via lease."""
     init_runtime()
@@ -186,16 +259,35 @@ def process_one() -> bool:
         conn = connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            exhausted = conn.execute(
+                """SELECT id,assigned_agent_id FROM company_tasks
+                   WHERE attempts>=? AND (
+                       status='QUEUED' OR (status='RUNNING' AND lease_until < ?)
+                   )""",
+                (MAX_ATTEMPTS, stamp),
+            ).fetchall()
+            for stale in exhausted:
+                conn.execute(
+                    """UPDATE company_tasks SET status='BLOCKED',
+                       error='Worker lease expired after maximum attempts',
+                       lease_until=NULL,updated_at=? WHERE id=?""",
+                    (now(), stale["id"]),
+                )
+                _event(conn, stale["id"], "TASK_BLOCKED", stale["assigned_agent_id"],
+                       {"reason": "maximum_attempts_exhausted"})
+                _refresh_parent_and_project(conn, stale["id"])
             row = conn.execute(
                 """SELECT * FROM company_tasks
-                   WHERE status='QUEUED' OR (status='RUNNING' AND lease_until < ?)
+                   WHERE (status='QUEUED' AND attempts<?)
+                      OR (status='RUNNING' AND lease_until < ? AND attempts<?)
                    ORDER BY priority DESC, created_at LIMIT 1""",
-                (stamp,),
+                (MAX_ATTEMPTS, stamp, MAX_ATTEMPTS),
             ).fetchone()
             if not row:
                 conn.commit()
                 return False
             task = dict(row)
+            attempt_number = int(task.get("attempts") or 0) + 1
             conn.execute(
                 """UPDATE company_tasks SET status='RUNNING',lease_until=?,
                    attempts=attempts+1,updated_at=? WHERE id=?""",
@@ -247,12 +339,18 @@ def process_one() -> bool:
                     department = str(item.get("department", "")).strip()[:120]
                     if not title or not objective or not department:
                         continue
+                    target_tier = _delegation_tier(
+                        agent["tier"], str(item.get("required_role", ""))
+                    )
+                    if not target_tier:
+                        continue
                     assignee = conn.execute(
                         """SELECT a.id FROM org_agents a JOIN org_departments d
                            ON d.id=a.department_id
-                           WHERE lower(d.name)=lower(?) AND a.tier IN ('Director','Lead')
-                           ORDER BY CASE a.tier WHEN 'Director' THEN 0 ELSE 1 END,a.id LIMIT 1""",
-                        (department,),
+                           WHERE lower(d.name)=lower(?) AND a.reports_to=?
+                             AND a.tier=? AND lower(a.status) NOT IN ('paused','inactive','disabled')
+                           ORDER BY a.id LIMIT 1""",
+                        (department, agent["id"], target_tier),
                     ).fetchone()
                     if not assignee:
                         continue
@@ -275,6 +373,13 @@ def process_one() -> bool:
                 )
                 _event(conn, task["id"], "MODEL_RESULT", agent["id"],
                        {"status": final_status, "children": created_children})
+                if not created_children:
+                    _refresh_parent_and_project(conn, task["id"])
+                else:
+                    conn.execute(
+                        "UPDATE company_projects SET status='IN_PROGRESS',updated_at=? WHERE id=?",
+                        (now(), task["project_id"]),
+                    )
                 conn.commit()
             finally:
                 conn.close()
@@ -283,12 +388,22 @@ def process_one() -> bool:
         with firm_db.write_lock:
             conn = connect()
             try:
+                retry = attempt_number < MAX_ATTEMPTS
+                next_status = "QUEUED" if retry else "BLOCKED"
                 conn.execute(
-                    """UPDATE company_tasks SET status='BLOCKED',error=?,lease_until=NULL,
+                    """UPDATE company_tasks SET status=?,error=?,lease_until=NULL,
                        updated_at=? WHERE id=?""",
-                    (str(exc)[:2000], now(), task["id"]),
+                    (next_status, str(exc)[:2000], now(), task["id"]),
                 )
-                _event(conn, task["id"], "TASK_BLOCKED", agent["id"], {"error": str(exc)[:1000]})
+                _event(
+                    conn, task["id"],
+                    "TASK_RETRY_SCHEDULED" if retry else "TASK_BLOCKED",
+                    agent.get("id") if agent else None,
+                    {"attempt": attempt_number, "max_attempts": MAX_ATTEMPTS,
+                     "error": str(exc)[:1000]},
+                )
+                if not retry:
+                    _refresh_parent_and_project(conn, task["id"])
                 conn.commit()
             finally:
                 conn.close()
@@ -318,10 +433,70 @@ def get_project(project_id: str) -> dict[str, Any]:
         conn.close()
 
 
+def get_workplace_state() -> dict[str, Any]:
+    """Return real organisation and task state for a live workplace renderer."""
+    init_runtime()
+    conn = connect()
+    try:
+        agents = conn.execute(
+            """SELECT a.id,a.name,a.role,a.tier,a.status,d.name AS department,
+                      m.name AS manager_name,
+                      (SELECT t.id FROM company_tasks t
+                       WHERE t.assigned_agent_id=a.id
+                         AND t.status IN ('QUEUED','RUNNING','WAITING_CHILDREN','NEEDS_MANAGER','BLOCKED')
+                       ORDER BY t.updated_at DESC,t.created_at DESC LIMIT 1) AS task_id,
+                      (SELECT t.title FROM company_tasks t
+                       WHERE t.assigned_agent_id=a.id
+                         AND t.status IN ('QUEUED','RUNNING','WAITING_CHILDREN','NEEDS_MANAGER','BLOCKED')
+                       ORDER BY t.updated_at DESC,t.created_at DESC LIMIT 1) AS task_title,
+                      (SELECT t.status FROM company_tasks t
+                       WHERE t.assigned_agent_id=a.id
+                         AND t.status IN ('QUEUED','RUNNING','WAITING_CHILDREN','NEEDS_MANAGER','BLOCKED')
+                       ORDER BY t.updated_at DESC,t.created_at DESC LIMIT 1) AS task_status
+               FROM org_agents a
+               JOIN org_departments d ON d.id=a.department_id
+               LEFT JOIN org_agents m ON m.id=a.reports_to
+               ORDER BY d.name,a.tier,a.id"""
+        ).fetchall()
+        events = conn.execute(
+            """SELECT e.id,e.task_id,e.event_type,e.actor_agent_id,e.detail_json,e.created_at,
+                      t.title,t.assigned_agent_id
+               FROM company_task_events e
+               JOIN company_tasks t ON t.id=e.task_id
+               ORDER BY e.id DESC LIMIT 100"""
+        ).fetchall()
+        output = []
+        for row in agents:
+            item = dict(row)
+            task_status = item.get("task_status")
+            item["activity"] = {
+                "RUNNING": "working",
+                "QUEUED": "queued",
+                "WAITING_CHILDREN": "waiting",
+                "NEEDS_MANAGER": "needs_manager",
+                "BLOCKED": "blocked",
+            }.get(task_status, "idle")
+            output.append(item)
+        return {
+            "generated_at": now(),
+            "agents": output,
+            "events": [dict(row) for row in reversed(events)],
+        }
+    finally:
+        conn.close()
+
+
 def worker_loop(stop_event) -> None:
-    """Long-running worker entry point; run as a dedicated service in production."""
+    """Long-running worker entry point; run under an external service supervisor."""
     init_runtime()
     while not stop_event.is_set():
-        worked = process_one()
+        try:
+            worked = process_one()
+        except Exception:
+            # A malformed row or transient database error must not kill the worker.
+            # The task lease, if claimed, allows another worker to recover it.
+            logger.exception("Unexpected company worker error")
+            stop_event.wait(2.0)
+            continue
         if not worked:
             stop_event.wait(2.0)
