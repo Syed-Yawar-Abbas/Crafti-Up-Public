@@ -104,6 +104,15 @@ def require_company_operator(authorization: str | None = Header(default=None)) -
 class CompanyObjectiveRequest(BaseModel):
     objective: str = Field(min_length=1, max_length=12000)
 
+class CompanyMeetingRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    objective: str = Field(min_length=1, max_length=6000)
+    participant_ids: list[int] | None = Field(default=None, max_length=100)
+
+class CompanyMeetingDecisionRequest(BaseModel):
+    decision: str = Field(min_length=1, max_length=6000)
+    outcome: str = Field(pattern="^(APPROVED|REJECTED|DEFERRED)$")
+
 @app.post("/api/company/objectives", dependencies=[Depends(require_company_operator)])
 def submit_company_objective(payload: CompanyObjectiveRequest):
     try:
@@ -124,6 +133,46 @@ def read_company_project(project_id: str):
 def read_company_workplace():
     """Read-only live state for the 3D workplace; no activity is simulated here."""
     return company_runtime.get_workplace_state()
+
+@app.post("/api/company/meetings", dependencies=[Depends(require_company_operator)])
+def create_company_meeting(payload: CompanyMeetingRequest):
+    try:
+        return company_runtime.create_meeting(payload.title, payload.objective, payload.participant_ids)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+@app.get("/api/company/meetings/active", dependencies=[Depends(require_company_operator)])
+def read_active_company_meeting():
+    return company_runtime.get_active_meeting()
+
+@app.get("/api/company/meetings/{meeting_id}", dependencies=[Depends(require_company_operator)])
+def read_company_meeting(meeting_id: str):
+    try:
+        return company_runtime.get_meeting(meeting_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Meeting not found.") from exc
+
+@app.post("/api/company/meetings/{meeting_id}/participants/{agent_id}/turn", dependencies=[Depends(require_company_operator)])
+def generate_company_meeting_turn(meeting_id: str, agent_id: int):
+    try:
+        return company_runtime.generate_meeting_statement(meeting_id, agent_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Meeting not found.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+@app.post("/api/company/meetings/{meeting_id}/decision", dependencies=[Depends(require_company_operator)])
+def decide_company_meeting(meeting_id: str, payload: CompanyMeetingDecisionRequest):
+    try:
+        return company_runtime.record_meeting_decision(meeting_id, payload.decision, payload.outcome)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Meeting not found.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 @app.on_event("startup")
 def start_company_runtime():
