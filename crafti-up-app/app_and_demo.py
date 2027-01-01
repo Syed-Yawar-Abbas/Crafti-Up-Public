@@ -79,6 +79,62 @@ def initialize_database():
     assistant.train_model()
 
 # --- FastAPI Endpoints using Read-Only Connections ---
+# --- Durable company objective runtime ---
+import os
+import threading
+import hmac
+from fastapi import Header, Depends
+import company_runtime
+
+_company_worker_thread = None
+_company_worker_stop = threading.Event()
+
+def require_company_operator(authorization: str | None = Header(default=None)) -> None:
+    expected = os.getenv("CRAFTI_COMPANY_OPERATOR_TOKEN", "")
+    if not expected:
+        raise HTTPException(status_code=503, detail="Company command API is disabled until CRAFTI_COMPANY_OPERATOR_TOKEN is configured.")
+    supplied = authorization or ""
+    if not supplied.startswith("Bearer ") or not hmac.compare_digest(supplied[7:], expected):
+        raise HTTPException(status_code=401, detail="Valid company operator token required.")
+
+class CompanyObjectiveRequest(BaseModel):
+    objective: str = Field(min_length=1, max_length=12000)
+
+@app.post("/api/company/objectives", dependencies=[Depends(require_company_operator)])
+def submit_company_objective(payload: CompanyObjectiveRequest):
+    try:
+        return company_runtime.create_objective(payload.objective)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+@app.get("/api/company/projects/{project_id}", dependencies=[Depends(require_company_operator)])
+def read_company_project(project_id: str):
+    try:
+        return company_runtime.get_project(project_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Project not found.") from exc
+
+@app.on_event("startup")
+def start_company_runtime():
+    global _company_worker_thread
+    company_runtime.init_runtime()
+    if os.getenv("CRAFTI_COMPANY_WORKER_ENABLED", "false").lower() == "true":
+        if not _company_worker_thread or not _company_worker_thread.is_alive():
+            _company_worker_stop.clear()
+            _company_worker_thread = threading.Thread(
+                target=company_runtime.worker_loop,
+                args=(_company_worker_stop,),
+                name="crafti-company-worker",
+                daemon=True,
+            )
+            _company_worker_thread.start()
+
+@app.on_event("shutdown")
+def stop_company_runtime():
+    _company_worker_stop.set()
+
 @app.get("/api/overview")
 def get_overview():
     """Fetches critical dashboard summary stats (Cash, Positions, Integrity)."""

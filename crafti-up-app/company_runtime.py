@@ -1,0 +1,327 @@
+"""Durable, model-backed company objective and task runtime.
+
+This module is deliberately honest about its scope: it plans and reasons with a
+real Gemini model and persists assignments/results. It does not pretend that
+text generation is an email, phone call, social post, code change, or other
+external action. Those require separately authorised tool adapters.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import time
+import urllib.error
+import urllib.request
+import uuid
+from datetime import datetime, timezone
+from typing import Any
+
+import firm_db
+
+MODEL = os.getenv("CRAFTI_COMPANY_MODEL", "gemini-2.5-flash")
+API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
+LEASE_SECONDS = 180
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def connect() -> sqlite3.Connection:
+    conn = sqlite3.connect(firm_db.DB_PATH, timeout=15)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys=ON")
+    conn.execute("PRAGMA busy_timeout=15000")
+    return conn
+
+
+def init_runtime() -> None:
+    with firm_db.write_lock:
+        conn = connect()
+        try:
+            conn.executescript("""
+            CREATE TABLE IF NOT EXISTS company_projects (
+                id TEXT PRIMARY KEY,
+                objective TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'QUEUED',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS company_tasks (
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL REFERENCES company_projects(id) ON DELETE CASCADE,
+                parent_task_id TEXT REFERENCES company_tasks(id) ON DELETE CASCADE,
+                title TEXT NOT NULL,
+                objective TEXT NOT NULL,
+                department TEXT,
+                assigned_agent_id INTEGER REFERENCES org_agents(id),
+                status TEXT NOT NULL DEFAULT 'QUEUED',
+                priority INTEGER NOT NULL DEFAULT 50,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                lease_until REAL,
+                result_json TEXT,
+                error TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_company_tasks_claim
+                ON company_tasks(status, priority DESC, created_at);
+            CREATE INDEX IF NOT EXISTS idx_company_tasks_project
+                ON company_tasks(project_id, created_at);
+            CREATE TABLE IF NOT EXISTS company_task_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                task_id TEXT NOT NULL REFERENCES company_tasks(id) ON DELETE CASCADE,
+                event_type TEXT NOT NULL,
+                actor_agent_id INTEGER,
+                detail_json TEXT NOT NULL DEFAULT '{}',
+                created_at TEXT NOT NULL
+            );
+            """)
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def _event(conn: sqlite3.Connection, task_id: str, event_type: str,
+           actor_id: int | None = None, detail: dict[str, Any] | None = None) -> None:
+    conn.execute(
+        "INSERT INTO company_task_events(task_id,event_type,actor_agent_id,detail_json,created_at) VALUES(?,?,?,?,?)",
+        (task_id, event_type, actor_id, json.dumps(detail or {}, ensure_ascii=False), now()),
+    )
+
+
+def create_objective(objective: str) -> dict[str, Any]:
+    objective = objective.strip()
+    if not objective or len(objective) > 12000:
+        raise ValueError("Objective must contain 1–12000 characters.")
+    init_runtime()
+    project_id, task_id = str(uuid.uuid4()), str(uuid.uuid4())
+    stamp = now()
+    with firm_db.write_lock:
+        conn = connect()
+        try:
+            ceo = conn.execute(
+                "SELECT id FROM org_agents WHERE tier='Executive' ORDER BY id LIMIT 1"
+            ).fetchone()
+            if not ceo:
+                raise RuntimeError("No executive agent is registered in the organisation.")
+            conn.execute(
+                "INSERT INTO company_projects(id,objective,status,created_at,updated_at) VALUES(?,?,'QUEUED',?,?)",
+                (project_id, objective, stamp, stamp),
+            )
+            conn.execute(
+                """INSERT INTO company_tasks
+                   (id,project_id,title,objective,department,assigned_agent_id,status,created_at,updated_at)
+                   VALUES(?,?,?,?,?,?,'QUEUED',?,?)""",
+                (task_id, project_id, "Company objective: " + objective[:120],
+                 objective, "Executive Management", ceo["id"], stamp, stamp),
+            )
+            _event(conn, task_id, "OBJECTIVE_ACCEPTED", ceo["id"], {"project_id": project_id})
+            conn.commit()
+        finally:
+            conn.close()
+    return {"project_id": project_id, "task_id": task_id, "status": "QUEUED"}
+
+
+def _call_gemini(system: str, prompt: str) -> str:
+    key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if not key:
+        raise RuntimeError("Configure GEMINI_API_KEY (or GOOGLE_API_KEY) in the server environment before enabling model execution.")
+    url = f"{API_ROOT}/{MODEL}:generateContent?key={key}"
+    body = {
+        "system_instruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.35, "responseMimeType": "application/json"},
+    }
+    request = urllib.request.Request(
+        url, data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"}, method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=75) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read(1200).decode("utf-8", "replace")
+        raise RuntimeError(f"Gemini returned HTTP {exc.code}: {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Gemini connection failed: {exc.reason}") from exc
+    parts = payload.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+    text = "".join(part.get("text", "") for part in parts).strip()
+    if not text:
+        raise RuntimeError("Gemini returned no usable content.")
+    return text
+
+
+def _agent_context(conn: sqlite3.Connection, agent_id: int) -> dict[str, Any]:
+    row = conn.execute(
+        """SELECT a.id,a.name,a.role,a.tier,a.department_id,d.name AS department,
+                  a.reports_to,a.status,s.technical,s.comms,s.compliance,s.tags_json,
+                  m.name AS manager_name,m.role AS manager_role
+           FROM org_agents a JOIN org_departments d ON d.id=a.department_id
+           LEFT JOIN org_agent_skills s ON s.agent_id=a.id
+           LEFT JOIN org_agents m ON m.id=a.reports_to WHERE a.id=?""",
+        (agent_id,),
+    ).fetchone()
+    if not row:
+        raise RuntimeError("Assigned employee no longer exists.")
+    return dict(row)
+
+
+def _parse_json(text: str) -> dict[str, Any]:
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.split("\n", 1)[1].rsplit("```", 1)[0].strip()
+    data = json.loads(cleaned)
+    if not isinstance(data, dict):
+        raise RuntimeError("Model response must be a JSON object.")
+    return data
+
+
+def process_one() -> bool:
+    """Claim and process one task. Safe for multiple worker processes via lease."""
+    init_runtime()
+    stamp = time.time()
+    with firm_db.write_lock:
+        conn = connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                """SELECT * FROM company_tasks
+                   WHERE status='QUEUED' OR (status='RUNNING' AND lease_until < ?)
+                   ORDER BY priority DESC, created_at LIMIT 1""",
+                (stamp,),
+            ).fetchone()
+            if not row:
+                conn.commit()
+                return False
+            task = dict(row)
+            conn.execute(
+                """UPDATE company_tasks SET status='RUNNING',lease_until=?,
+                   attempts=attempts+1,updated_at=? WHERE id=?""",
+                (stamp + LEASE_SECONDS, now(), task["id"]),
+            )
+            _event(conn, task["id"], "TASK_CLAIMED", task["assigned_agent_id"])
+            conn.commit()
+            agent = _agent_context(conn, task["assigned_agent_id"])
+        finally:
+            conn.close()
+
+    system = (
+        "You are an employee in a real organisation. Think independently using your "
+        "professional expertise. Respect your job title, department and reporting line. "
+        "Do not claim to have used tools, contacted people, changed files, sent messages, "
+        "published content, or completed external actions unless a tool result is supplied. "
+        "Return JSON only with keys: assessment, deliverable, status, delegation. "
+        "status must be one of DONE, NEEDS_MANAGER, BLOCKED. delegation is an array of "
+        "objects with title, objective, department, and required_role. Only delegate work "
+        "that belongs to a real department and is necessary for the objective."
+    )
+    prompt = json.dumps({
+        "employee": {k: agent.get(k) for k in (
+            "name", "role", "tier", "department", "manager_name", "manager_role",
+            "technical", "comms", "compliance", "tags_json"
+        )},
+        "assignment": {"title": task["title"], "objective": task["objective"]},
+        "company_rule": "You may recommend external actions, but cannot claim they happened.",
+        "output_expectation": "Produce a useful work product, identify assumptions and blockers, and delegate concrete subtasks when needed."
+    }, ensure_ascii=False)
+    try:
+        result = _parse_json(_call_gemini(system, prompt))
+        status = result.get("status", "BLOCKED")
+        if status not in {"DONE", "NEEDS_MANAGER", "BLOCKED"}:
+            raise RuntimeError("Model returned an unsupported task status.")
+        delegations = result.get("delegation", [])
+        if not isinstance(delegations, list) or len(delegations) > 12:
+            raise RuntimeError("Model returned an invalid delegation list.")
+        created_children: list[str] = []
+        with firm_db.write_lock:
+            conn = connect()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                for item in delegations:
+                    if not isinstance(item, dict):
+                        continue
+                    title = str(item.get("title", "")).strip()[:180]
+                    objective = str(item.get("objective", "")).strip()[:5000]
+                    department = str(item.get("department", "")).strip()[:120]
+                    if not title or not objective or not department:
+                        continue
+                    assignee = conn.execute(
+                        """SELECT a.id FROM org_agents a JOIN org_departments d
+                           ON d.id=a.department_id
+                           WHERE lower(d.name)=lower(?) AND a.tier IN ('Director','Lead')
+                           ORDER BY CASE a.tier WHEN 'Director' THEN 0 ELSE 1 END,a.id LIMIT 1""",
+                        (department,),
+                    ).fetchone()
+                    if not assignee:
+                        continue
+                    child_id = str(uuid.uuid4())
+                    conn.execute(
+                        """INSERT INTO company_tasks
+                           (id,project_id,parent_task_id,title,objective,department,assigned_agent_id,
+                            status,priority,created_at,updated_at)
+                           VALUES(?,?,?,?,?,?,?,'QUEUED',50,?,?)""",
+                        (child_id, task["project_id"], task["id"], title, objective,
+                         department, assignee["id"], now(), now()),
+                    )
+                    _event(conn, child_id, "DELEGATED", agent["id"], {"parent_task_id": task["id"]})
+                    created_children.append(child_id)
+                final_status = "WAITING_CHILDREN" if created_children else status
+                conn.execute(
+                    """UPDATE company_tasks SET status=?,result_json=?,error=NULL,
+                       lease_until=NULL,updated_at=? WHERE id=?""",
+                    (final_status, json.dumps(result, ensure_ascii=False), now(), task["id"]),
+                )
+                _event(conn, task["id"], "MODEL_RESULT", agent["id"],
+                       {"status": final_status, "children": created_children})
+                conn.commit()
+            finally:
+                conn.close()
+        return True
+    except Exception as exc:
+        with firm_db.write_lock:
+            conn = connect()
+            try:
+                conn.execute(
+                    """UPDATE company_tasks SET status='BLOCKED',error=?,lease_until=NULL,
+                       updated_at=? WHERE id=?""",
+                    (str(exc)[:2000], now(), task["id"]),
+                )
+                _event(conn, task["id"], "TASK_BLOCKED", agent["id"], {"error": str(exc)[:1000]})
+                conn.commit()
+            finally:
+                conn.close()
+        return True
+
+
+def get_project(project_id: str) -> dict[str, Any]:
+    init_runtime()
+    conn = connect()
+    try:
+        project = conn.execute("SELECT * FROM company_projects WHERE id=?", (project_id,)).fetchone()
+        if not project:
+            raise KeyError(project_id)
+        tasks = conn.execute(
+            """SELECT t.*,a.name AS agent_name,a.role AS agent_role
+               FROM company_tasks t LEFT JOIN org_agents a ON a.id=t.assigned_agent_id
+               WHERE t.project_id=? ORDER BY t.created_at,t.id""",
+            (project_id,),
+        ).fetchall()
+        events = conn.execute(
+            """SELECT e.* FROM company_task_events e JOIN company_tasks t ON t.id=e.task_id
+               WHERE t.project_id=? ORDER BY e.id""", (project_id,)
+        ).fetchall()
+        return {"project": dict(project), "tasks": [dict(x) for x in tasks],
+                "events": [dict(x) for x in events]}
+    finally:
+        conn.close()
+
+
+def worker_loop(stop_event) -> None:
+    """Long-running worker entry point; run as a dedicated service in production."""
+    init_runtime()
+    while not stop_event.is_set():
+        worked = process_one()
+        if not worked:
+            stop_event.wait(2.0)
