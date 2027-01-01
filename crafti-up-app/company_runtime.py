@@ -68,6 +68,36 @@ def init_runtime() -> None:
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS company_meetings (
+                id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                objective TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'IN_PROGRESS',
+                created_at TEXT NOT NULL,
+                closed_at TEXT
+            );
+            CREATE TABLE IF NOT EXISTS company_meeting_participants (
+                meeting_id TEXT NOT NULL REFERENCES company_meetings(id) ON DELETE CASCADE,
+                agent_id INTEGER NOT NULL REFERENCES org_agents(id),
+                status TEXT NOT NULL DEFAULT 'ATTENDING',
+                PRIMARY KEY (meeting_id, agent_id)
+            );
+            CREATE TABLE IF NOT EXISTS company_meeting_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                meeting_id TEXT NOT NULL REFERENCES company_meetings(id) ON DELETE CASCADE,
+                agent_id INTEGER NOT NULL REFERENCES org_agents(id),
+                message_type TEXT NOT NULL DEFAULT 'STATEMENT',
+                content TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS company_meeting_decisions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                meeting_id TEXT NOT NULL UNIQUE REFERENCES company_meetings(id) ON DELETE CASCADE,
+                outcome TEXT NOT NULL CHECK (outcome IN ('APPROVED','REJECTED','DEFERRED')),
+                decision TEXT NOT NULL,
+                decided_by_agent_id INTEGER REFERENCES org_agents(id),
+                created_at TEXT NOT NULL
+            );
             CREATE INDEX IF NOT EXISTS idx_company_tasks_claim
                 ON company_tasks(status, priority DESC, created_at);
             CREATE INDEX IF NOT EXISTS idx_company_tasks_project
@@ -433,6 +463,185 @@ def get_project(project_id: str) -> dict[str, Any]:
         conn.close()
 
 
+def create_meeting(title: str, objective: str, participant_ids: list[int] | None = None) -> dict[str, Any]:
+    """Create a persisted executive meeting with validated direct-report attendees."""
+    title, objective = title.strip(), objective.strip()
+    if not title or len(title) > 200:
+        raise ValueError("Meeting title must contain 1–200 characters.")
+    if not objective or len(objective) > 6000:
+        raise ValueError("Meeting objective must contain 1–6000 characters.")
+    init_runtime()
+    meeting_id, stamp = str(uuid.uuid4()), now()
+    with firm_db.write_lock:
+        conn = connect()
+        try:
+            ceo = conn.execute(
+                "SELECT id FROM org_agents WHERE tier='Executive' ORDER BY id LIMIT 1"
+            ).fetchone()
+            if not ceo:
+                raise RuntimeError("No executive chair is registered.")
+            direct_reports = conn.execute(
+                """SELECT id FROM org_agents
+                   WHERE reports_to=? AND tier='Director'
+                     AND lower(status) NOT IN ('paused','inactive','disabled') ORDER BY id""",
+                (ceo["id"],),
+            ).fetchall()
+            eligible = {int(row["id"]) for row in direct_reports}
+            selected = sorted(set(int(value) for value in participant_ids)) if participant_ids is not None else sorted(eligible)
+            invalid = [value for value in selected if value not in eligible]
+            if invalid:
+                raise ValueError("Every attendee must be an active Director reporting directly to the Executive chair.")
+            conn.execute(
+                "INSERT INTO company_meetings(id,title,objective,status,created_at) VALUES(?,?,?,'IN_PROGRESS',?)",
+                (meeting_id, title, objective, stamp),
+            )
+            conn.execute(
+                "INSERT INTO company_meeting_participants(meeting_id,agent_id,status) VALUES(?,?,'ATTENDING')",
+                (meeting_id, ceo["id"]),
+            )
+            conn.executemany(
+                "INSERT INTO company_meeting_participants(meeting_id,agent_id,status) VALUES(?,?,'ATTENDING')",
+                [(meeting_id, agent_id) for agent_id in selected],
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    return get_meeting(meeting_id)
+
+
+def get_meeting(meeting_id: str) -> dict[str, Any]:
+    init_runtime()
+    conn = connect()
+    try:
+        meeting = conn.execute("SELECT * FROM company_meetings WHERE id=?", (meeting_id,)).fetchone()
+        if not meeting:
+            raise KeyError(meeting_id)
+        participants = conn.execute(
+            """SELECT a.id,a.name,a.role,a.tier,d.name AS department,p.status
+               FROM company_meeting_participants p
+               JOIN org_agents a ON a.id=p.agent_id
+               JOIN org_departments d ON d.id=a.department_id
+               WHERE p.meeting_id=? ORDER BY a.tier,a.id""",
+            (meeting_id,),
+        ).fetchall()
+        messages = conn.execute(
+            """SELECT m.id,m.agent_id,a.name AS agent_name,a.role AS agent_role,
+                      m.message_type,m.content,m.created_at
+               FROM company_meeting_messages m JOIN org_agents a ON a.id=m.agent_id
+               WHERE m.meeting_id=? ORDER BY m.id""",
+            (meeting_id,),
+        ).fetchall()
+        decision = conn.execute(
+            "SELECT * FROM company_meeting_decisions WHERE meeting_id=?", (meeting_id,)
+        ).fetchone()
+        return {
+            "meeting": dict(meeting),
+            "participants": [dict(row) for row in participants],
+            "messages": [dict(row) for row in messages],
+            "decision": dict(decision) if decision else None,
+        }
+    finally:
+        conn.close()
+
+
+def generate_meeting_statement(meeting_id: str, agent_id: int) -> dict[str, Any]:
+    """Ask one invited employee for a role-grounded contribution and persist it."""
+    meeting = get_meeting(meeting_id)
+    if meeting["meeting"]["status"] != "IN_PROGRESS":
+        raise ValueError("This meeting is not active.")
+    participant = next((p for p in meeting["participants"] if p["id"] == agent_id), None)
+    if not participant:
+        raise ValueError("This employee is not an invited meeting participant.")
+    if any(message["agent_id"] == agent_id for message in meeting["messages"]):
+        raise ValueError("This employee has already submitted a statement for this meeting.")
+    conn = connect()
+    try:
+        context = _agent_context(conn, agent_id)
+    finally:
+        conn.close()
+    system = (
+        "You are a professional employee contributing to a real company board meeting. "
+        "Use only the supplied meeting objective and your role context. Do not claim actions "
+        "or research that have not occurred. State risks, assumptions, and a practical recommendation. "
+        "Return JSON only with one key: statement. Keep the statement under 180 words."
+    )
+    prompt = json.dumps({
+        "meeting_title": meeting["meeting"]["title"],
+        "meeting_objective": meeting["meeting"]["objective"],
+        "employee": {
+            "name": context["name"], "role": context["role"],
+            "tier": context["tier"], "department": context["department"],
+            "skills": context.get("technical"), "communications": context.get("comms"),
+            "compliance": context.get("compliance"),
+        },
+    }, ensure_ascii=False)
+    payload = _parse_json(_call_gemini(system, prompt))
+    statement = str(payload.get("statement", "")).strip()
+    if not statement or len(statement) > 3000:
+        raise RuntimeError("The model did not return a valid meeting statement.")
+    with firm_db.write_lock:
+        conn = connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            current = conn.execute(
+                "SELECT status FROM company_meetings WHERE id=?", (meeting_id,)
+            ).fetchone()
+            if not current or current["status"] != "IN_PROGRESS":
+                raise ValueError("This meeting is no longer active.")
+            conn.execute(
+                "INSERT INTO company_meeting_messages(meeting_id,agent_id,message_type,content,created_at) VALUES(?,?,'STATEMENT',?,?)",
+                (meeting_id, agent_id, statement, now()),
+            )
+            conn.execute(
+                "UPDATE company_meeting_participants SET status='SPOKEN' WHERE meeting_id=? AND agent_id=?",
+                (meeting_id, agent_id),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    return get_meeting(meeting_id)
+
+
+def record_meeting_decision(meeting_id: str, decision: str, outcome: str) -> dict[str, Any]:
+    """Record the chair's explicit decision; this does not silently execute it."""
+    decision, outcome = decision.strip(), outcome.strip().upper()
+    if not decision or len(decision) > 6000:
+        raise ValueError("Decision must contain 1–6000 characters.")
+    if outcome not in {"APPROVED", "REJECTED", "DEFERRED"}:
+        raise ValueError("Outcome must be APPROVED, REJECTED, or DEFERRED.")
+    with firm_db.write_lock:
+        conn = connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            meeting = conn.execute(
+                "SELECT id,status FROM company_meetings WHERE id=?", (meeting_id,)
+            ).fetchone()
+            if not meeting:
+                raise KeyError(meeting_id)
+            if meeting["status"] != "IN_PROGRESS":
+                raise ValueError("This meeting is already closed.")
+            chair = conn.execute(
+                """SELECT a.id FROM org_agents a
+                   JOIN company_meeting_participants p ON p.agent_id=a.id
+                   WHERE p.meeting_id=? AND a.tier='Executive' ORDER BY a.id LIMIT 1""",
+                (meeting_id,),
+            ).fetchone()
+            conn.execute(
+                """INSERT INTO company_meeting_decisions
+                   (meeting_id,outcome,decision,decided_by_agent_id,created_at)
+                   VALUES(?,?,?,?,?)""",
+                (meeting_id, outcome, decision, chair["id"] if chair else None, now()),
+            )
+            conn.execute(
+                "UPDATE company_meetings SET status='CLOSED',closed_at=? WHERE id=?",
+                (now(), meeting_id),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    return get_meeting(meeting_id)
+
+
 def get_workplace_state() -> dict[str, Any]:
     """Return real organisation and task state for a live workplace renderer."""
     init_runtime()
@@ -441,6 +650,16 @@ def get_workplace_state() -> dict[str, Any]:
         agents = conn.execute(
             """SELECT a.id,a.name,a.role,a.tier,a.status,d.name AS department,
                       m.name AS manager_name,
+                      (SELECT cm.id FROM company_meeting_participants cmp
+                       JOIN company_meetings cm ON cm.id=cmp.meeting_id
+                       WHERE cmp.agent_id=a.id AND cmp.status IN ('ATTENDING','SPOKEN')
+                         AND cm.status='IN_PROGRESS'
+                       ORDER BY cm.created_at DESC LIMIT 1) AS active_meeting_id,
+                      (SELECT cm.title FROM company_meeting_participants cmp
+                       JOIN company_meetings cm ON cm.id=cmp.meeting_id
+                       WHERE cmp.agent_id=a.id AND cmp.status IN ('ATTENDING','SPOKEN')
+                         AND cm.status='IN_PROGRESS'
+                       ORDER BY cm.created_at DESC LIMIT 1) AS active_meeting_title,
                       (SELECT t.id FROM company_tasks t
                        WHERE t.assigned_agent_id=a.id
                          AND t.status IN ('QUEUED','RUNNING','WAITING_CHILDREN','NEEDS_MANAGER','BLOCKED')
@@ -469,7 +688,7 @@ def get_workplace_state() -> dict[str, Any]:
         for row in agents:
             item = dict(row)
             task_status = item.get("task_status")
-            item["activity"] = {
+            item["activity"] = "in_meeting" if item.get("active_meeting_id") else {
                 "RUNNING": "working",
                 "QUEUED": "queued",
                 "WAITING_CHILDREN": "waiting",
