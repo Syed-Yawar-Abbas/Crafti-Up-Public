@@ -556,6 +556,19 @@ def get_meeting(meeting_id: str) -> dict[str, Any]:
         conn.close()
 
 
+def get_active_meeting() -> dict[str, Any] | None:
+    init_runtime()
+    conn = connect()
+    try:
+        row = conn.execute(
+            "SELECT id FROM company_meetings WHERE status='IN_PROGRESS' ORDER BY created_at DESC LIMIT 1"
+        ).fetchone()
+        meeting_id = row["id"] if row else None
+    finally:
+        conn.close()
+    return get_meeting(meeting_id) if meeting_id else None
+
+
 def generate_meeting_statement(meeting_id: str, agent_id: int) -> dict[str, Any]:
     """Ask one invited employee for a role-grounded contribution and persist it."""
     meeting = get_meeting(meeting_id)
