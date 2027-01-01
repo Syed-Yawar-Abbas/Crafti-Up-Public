@@ -99,6 +99,16 @@ def init_runtime() -> None:
                 decided_by_agent_id INTEGER REFERENCES org_agents(id),
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS company_task_reviews (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                task_id TEXT NOT NULL REFERENCES company_tasks(id) ON DELETE CASCADE,
+                reviewer_agent_id INTEGER NOT NULL REFERENCES org_agents(id),
+                verdict TEXT NOT NULL CHECK (verdict IN ('APPROVED','RETURNED')),
+                feedback TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_company_task_reviews_task
+                ON company_task_reviews(task_id, id DESC);
             CREATE INDEX IF NOT EXISTS idx_company_tasks_claim
                 ON company_tasks(status, priority DESC, created_at);
             CREATE INDEX IF NOT EXISTS idx_company_tasks_project
@@ -255,7 +265,7 @@ def _refresh_parent_and_project(conn: sqlite3.Connection, task_id: str) -> None:
         statuses = [row["status"] for row in children]
         if not statuses or any(status not in terminal for status in statuses):
             break
-        parent_status = "DONE" if all(status == "DONE" for status in statuses) else "NEEDS_MANAGER"
+        parent_status = "REVIEW_PENDING" if all(status == "DONE" for status in statuses) else "NEEDS_MANAGER"
         conn.execute(
             "UPDATE company_tasks SET status=?,updated_at=? WHERE id=?",
             (parent_status, now(), parent_id),
@@ -309,7 +319,7 @@ def process_one() -> bool:
                 _refresh_parent_and_project(conn, stale["id"])
             row = conn.execute(
                 """SELECT * FROM company_tasks
-                   WHERE (status='QUEUED' AND attempts<?)
+                   WHERE (status IN ('QUEUED','REWORK') AND attempts<?)
                       OR (status='RUNNING' AND lease_until < ? AND attempts<?)
                    ORDER BY priority DESC, created_at LIMIT 1""",
                 (MAX_ATTEMPTS, stamp, MAX_ATTEMPTS),
@@ -396,14 +406,17 @@ def process_one() -> bool:
                     )
                     _event(conn, child_id, "DELEGATED", agent["id"], {"parent_task_id": task["id"]})
                     created_children.append(child_id)
-                final_status = "WAITING_CHILDREN" if created_children else status
+                final_status = "WAITING_CHILDREN" if created_children else (
+                    "REVIEW_PENDING" if status == "DONE" else status
+                )
                 conn.execute(
                     """UPDATE company_tasks SET status=?,result_json=?,error=NULL,
                        lease_until=NULL,updated_at=? WHERE id=?""",
                     (final_status, json.dumps(result, ensure_ascii=False), now(), task["id"]),
                 )
-                _event(conn, task["id"], "MODEL_RESULT", agent["id"],
-                       {"status": final_status, "children": created_children})
+                _event(conn, task["id"],
+                       "SUBMITTED_FOR_REVIEW" if final_status == "REVIEW_PENDING" else "MODEL_RESULT",
+                       agent["id"], {"status": final_status, "children": created_children})
                 if not created_children:
                     _refresh_parent_and_project(conn, task["id"])
                 else:
@@ -460,6 +473,142 @@ def get_project(project_id: str) -> dict[str, Any]:
         ).fetchall()
         return {"project": dict(project), "tasks": [dict(x) for x in tasks],
                 "events": [dict(x) for x in events]}
+    finally:
+        conn.close()
+
+
+def get_review_queue() -> list[dict[str, Any]]:
+    """Return submitted work awaiting its assigned employee's direct manager."""
+    init_runtime()
+    conn = connect()
+    try:
+        rows = conn.execute(
+            """SELECT t.id AS task_id,t.title,t.objective,t.department,t.status,
+                      t.result_json,t.updated_at,a.id AS employee_id,a.name AS employee_name,
+                      a.role AS employee_role,a.tier AS employee_tier,m.id AS reviewer_id,
+                      m.name AS reviewer_name,m.role AS reviewer_role,m.tier AS reviewer_tier
+               FROM company_tasks t
+               JOIN org_agents a ON a.id=t.assigned_agent_id
+               JOIN org_agents m ON m.id=a.reports_to
+               WHERE t.status='REVIEW_PENDING'
+               ORDER BY t.updated_at,t.created_at"""
+        ).fetchall()
+        output=[]
+        for row in rows:
+            item=dict(row)
+            try:
+                item["work_product"]=_parse_json(item.pop("result_json") or "{}")
+            except (ValueError, TypeError, RuntimeError):
+                item["work_product"]={"raw":item.pop("result_json",None)}
+            output.append(item)
+        return output
+    finally:
+        conn.close()
+
+
+def review_task(task_id: str, reviewer_agent_id: int) -> dict[str, Any]:
+    """Independent manager review. Only the direct manager can approve or return work."""
+    init_runtime()
+    with firm_db.write_lock:
+        conn=connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            task=conn.execute(
+                """SELECT t.*,a.id AS employee_id,a.name AS employee_name,
+                          a.role AS employee_role,a.tier AS employee_tier,
+                          a.reports_to,m.id AS manager_id
+                   FROM company_tasks t
+                   JOIN org_agents a ON a.id=t.assigned_agent_id
+                   LEFT JOIN org_agents m ON m.id=a.reports_to
+                   WHERE t.id=?""",(task_id,)
+            ).fetchone()
+            if not task:
+                raise KeyError(task_id)
+            if task["status"]!="REVIEW_PENDING":
+                raise ValueError("This task is not awaiting review.")
+            if task["manager_id"] is None or int(task["manager_id"])!=int(reviewer_agent_id):
+                raise ValueError("Only the employee's direct manager may review this work.")
+            if task["employee_id"]==reviewer_agent_id:
+                raise ValueError("Employees cannot review their own work.")
+            work_product=_parse_json(task["result_json"] or "{}")
+            manager=_agent_context(conn,reviewer_agent_id)
+            employee=dict(task)
+            review_count=conn.execute(
+                "SELECT COUNT(*) FROM company_task_reviews WHERE task_id=?",(task_id,)
+            ).fetchone()[0]
+            if review_count>=MAX_ATTEMPTS:
+                raise ValueError("This task has reached its review limit and requires manual intervention.")
+            conn.commit()
+        finally:
+            conn.close()
+
+    system=(
+        "You are an independent quality reviewer and the direct manager of the employee. "
+        "Evaluate the submitted deliverable against the assignment. Do not approve unsupported "
+        "claims, missing evidence, incomplete requirements, or claims of external actions without "
+        "tool evidence. Return JSON only with verdict (APPROVED or RETURNED) and feedback. "
+        "Use RETURNED when corrections are needed. Be specific and actionable. Feedback under 180 words."
+    )
+    prompt=json.dumps({
+        "assignment":{"title":task["title"],"objective":task["objective"]},
+        "employee":{"name":employee["employee_name"],"role":employee["employee_role"],
+                    "tier":employee["employee_tier"]},
+        "reviewer":{"name":manager["name"],"role":manager["role"],"tier":manager["tier"]},
+        "submitted_work":work_product,
+    },ensure_ascii=False)
+    result=_parse_json(_call_gemini(system,prompt))
+    verdict=str(result.get("verdict","")).strip().upper()
+    feedback=str(result.get("feedback","")).strip()
+    if verdict not in {"APPROVED","RETURNED"} or not feedback or len(feedback)>3000:
+        raise RuntimeError("Reviewer model returned an invalid verdict or feedback.")
+    with firm_db.write_lock:
+        conn=connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            current=conn.execute("SELECT status FROM company_tasks WHERE id=?",(task_id,)).fetchone()
+            if not current or current["status"]!="REVIEW_PENDING":
+                raise ValueError("This task changed while review was in progress.")
+            conn.execute(
+                """INSERT INTO company_task_reviews(task_id,reviewer_agent_id,verdict,feedback,created_at)
+                   VALUES(?,?,?,?,?)""",(task_id,reviewer_agent_id,verdict,feedback,now())
+            )
+            next_status="DONE" if verdict=="APPROVED" else "REWORK"
+            conn.execute(
+                "UPDATE company_tasks SET status=?,error=?,updated_at=? WHERE id=?",
+                (next_status,None if verdict=="APPROVED" else feedback,now(),task_id)
+            )
+            _event(conn,task_id,"WORK_APPROVED" if verdict=="APPROVED" else "WORK_RETURNED",
+                   reviewer_agent_id,{"feedback":feedback})
+            if verdict=="APPROVED":
+                _refresh_parent_and_project(conn,task_id)
+            else:
+                conn.execute("UPDATE company_projects SET status='IN_PROGRESS',updated_at=? WHERE id=?",
+                             (now(),task["project_id"]))
+            conn.commit()
+        finally:
+            conn.close()
+    return get_task_review(task_id)
+
+
+def get_task_review(task_id: str) -> dict[str, Any]:
+    init_runtime()
+    conn=connect()
+    try:
+        task=conn.execute(
+            """SELECT t.id,t.title,t.status,t.error,t.result_json,t.project_id,
+                      a.name AS employee_name,a.role AS employee_role
+               FROM company_tasks t LEFT JOIN org_agents a ON a.id=t.assigned_agent_id
+               WHERE t.id=?""",(task_id,)
+        ).fetchone()
+        if not task:
+            raise KeyError(task_id)
+        reviews=conn.execute(
+            """SELECT r.id,r.verdict,r.feedback,r.created_at,
+                      a.id AS reviewer_agent_id,a.name AS reviewer_name,a.role AS reviewer_role
+               FROM company_task_reviews r JOIN org_agents a ON a.id=r.reviewer_agent_id
+               WHERE r.task_id=? ORDER BY r.id""",(task_id,)
+        ).fetchall()
+        return {"task":dict(task),"reviews":[dict(row) for row in reviews]}
     finally:
         conn.close()
 
@@ -687,15 +836,15 @@ def get_workplace_state() -> dict[str, Any]:
                        ORDER BY cm.created_at DESC LIMIT 1) AS active_meeting_title,
                       (SELECT t.id FROM company_tasks t
                        WHERE t.assigned_agent_id=a.id
-                         AND t.status IN ('QUEUED','RUNNING','WAITING_CHILDREN','NEEDS_MANAGER','BLOCKED')
+                         AND t.status IN ('QUEUED','RUNNING','REWORK','REVIEW_PENDING','WAITING_CHILDREN','NEEDS_MANAGER','BLOCKED')
                        ORDER BY t.updated_at DESC,t.created_at DESC LIMIT 1) AS task_id,
                       (SELECT t.title FROM company_tasks t
                        WHERE t.assigned_agent_id=a.id
-                         AND t.status IN ('QUEUED','RUNNING','WAITING_CHILDREN','NEEDS_MANAGER','BLOCKED')
+                         AND t.status IN ('QUEUED','RUNNING','REWORK','REVIEW_PENDING','WAITING_CHILDREN','NEEDS_MANAGER','BLOCKED')
                        ORDER BY t.updated_at DESC,t.created_at DESC LIMIT 1) AS task_title,
                       (SELECT t.status FROM company_tasks t
                        WHERE t.assigned_agent_id=a.id
-                         AND t.status IN ('QUEUED','RUNNING','WAITING_CHILDREN','NEEDS_MANAGER','BLOCKED')
+                         AND t.status IN ('QUEUED','RUNNING','REWORK','REVIEW_PENDING','WAITING_CHILDREN','NEEDS_MANAGER','BLOCKED')
                        ORDER BY t.updated_at DESC,t.created_at DESC LIMIT 1) AS task_status
                FROM org_agents a
                JOIN org_departments d ON d.id=a.department_id
@@ -715,6 +864,8 @@ def get_workplace_state() -> dict[str, Any]:
             task_status = item.get("task_status")
             item["activity"] = "in_meeting" if item.get("active_meeting_id") else {
                 "RUNNING": "working",
+                "REWORK": "working",
+                "REVIEW_PENDING": "review_pending",
                 "QUEUED": "queued",
                 "WAITING_CHILDREN": "waiting",
                 "NEEDS_MANAGER": "needs_manager",
