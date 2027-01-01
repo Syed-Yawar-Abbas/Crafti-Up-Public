@@ -44,6 +44,72 @@ class CompanyRuntimeTests(unittest.TestCase):
             company_runtime._delegation_tier("Director", "unregistered role")
         )
 
+    def test_child_completion_rolls_up_to_parent_and_project(self):
+        created = company_runtime.create_objective("Prepare a launch plan")
+        conn = company_runtime.connect()
+        try:
+            parent_id = created["task_id"]
+            child_id = "child-test-task"
+            conn.execute(
+                "UPDATE company_tasks SET status='WAITING_CHILDREN' WHERE id=?",
+                (parent_id,),
+            )
+            conn.execute(
+                """INSERT INTO company_tasks
+                   (id,project_id,parent_task_id,title,objective,department,
+                    assigned_agent_id,status,created_at,updated_at)
+                   VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (child_id, created["project_id"], parent_id, "Research market",
+                 "Prepare market research", "Research & Development", None,
+                 "DONE", company_runtime.now(), company_runtime.now()),
+            )
+            company_runtime._refresh_parent_and_project(conn, child_id)
+            conn.commit()
+            parent = conn.execute(
+                "SELECT status FROM company_tasks WHERE id=?", (parent_id,)
+            ).fetchone()
+            project = conn.execute(
+                "SELECT status FROM company_projects WHERE id=?",
+                (created["project_id"],),
+            ).fetchone()
+            self.assertEqual(parent["status"], "DONE")
+            self.assertEqual(project["status"], "DONE")
+        finally:
+            conn.close()
+
+    def test_failed_child_escalates_parent_for_manager_review(self):
+        created = company_runtime.create_objective("Prepare a launch plan")
+        conn = company_runtime.connect()
+        try:
+            parent_id = created["task_id"]
+            child_id = "blocked-child-task"
+            conn.execute(
+                "UPDATE company_tasks SET status='WAITING_CHILDREN' WHERE id=?",
+                (parent_id,),
+            )
+            conn.execute(
+                """INSERT INTO company_tasks
+                   (id,project_id,parent_task_id,title,objective,department,
+                    assigned_agent_id,status,created_at,updated_at)
+                   VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (child_id, created["project_id"], parent_id, "Research market",
+                 "Prepare market research", "Research & Development", None,
+                 "BLOCKED", company_runtime.now(), company_runtime.now()),
+            )
+            company_runtime._refresh_parent_and_project(conn, child_id)
+            conn.commit()
+            parent = conn.execute(
+                "SELECT status FROM company_tasks WHERE id=?", (parent_id,)
+            ).fetchone()
+            project = conn.execute(
+                "SELECT status FROM company_projects WHERE id=?",
+                (created["project_id"],),
+            ).fetchone()
+            self.assertEqual(parent["status"], "NEEDS_MANAGER")
+            self.assertEqual(project["status"], "NEEDS_MANAGER")
+        finally:
+            conn.close()
+
     def test_empty_objective_is_rejected(self):
         with self.assertRaises(ValueError):
             company_runtime.create_objective("   ")
