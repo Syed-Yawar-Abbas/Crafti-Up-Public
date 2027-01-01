@@ -415,6 +415,59 @@ def get_project(project_id: str) -> dict[str, Any]:
         conn.close()
 
 
+def get_workplace_state() -> dict[str, Any]:
+    """Return real organisation and task state for a live workplace renderer."""
+    init_runtime()
+    conn = connect()
+    try:
+        agents = conn.execute(
+            """SELECT a.id,a.name,a.role,a.tier,a.status,d.name AS department,
+                      m.name AS manager_name,
+                      (SELECT t.id FROM company_tasks t
+                       WHERE t.assigned_agent_id=a.id
+                         AND t.status IN ('QUEUED','RUNNING','WAITING_CHILDREN','NEEDS_MANAGER','BLOCKED')
+                       ORDER BY t.updated_at DESC,t.created_at DESC LIMIT 1) AS task_id,
+                      (SELECT t.title FROM company_tasks t
+                       WHERE t.assigned_agent_id=a.id
+                         AND t.status IN ('QUEUED','RUNNING','WAITING_CHILDREN','NEEDS_MANAGER','BLOCKED')
+                       ORDER BY t.updated_at DESC,t.created_at DESC LIMIT 1) AS task_title,
+                      (SELECT t.status FROM company_tasks t
+                       WHERE t.assigned_agent_id=a.id
+                         AND t.status IN ('QUEUED','RUNNING','WAITING_CHILDREN','NEEDS_MANAGER','BLOCKED')
+                       ORDER BY t.updated_at DESC,t.created_at DESC LIMIT 1) AS task_status
+               FROM org_agents a
+               JOIN org_departments d ON d.id=a.department_id
+               LEFT JOIN org_agents m ON m.id=a.reports_to
+               ORDER BY d.name,a.tier,a.id"""
+        ).fetchall()
+        events = conn.execute(
+            """SELECT e.id,e.task_id,e.event_type,e.actor_agent_id,e.detail_json,e.created_at,
+                      t.title,t.assigned_agent_id
+               FROM company_task_events e
+               JOIN company_tasks t ON t.id=e.task_id
+               ORDER BY e.id DESC LIMIT 100"""
+        ).fetchall()
+        output = []
+        for row in agents:
+            item = dict(row)
+            task_status = item.get("task_status")
+            item["activity"] = {
+                "RUNNING": "working",
+                "QUEUED": "queued",
+                "WAITING_CHILDREN": "waiting",
+                "NEEDS_MANAGER": "needs_manager",
+                "BLOCKED": "blocked",
+            }.get(task_status, "idle")
+            output.append(item)
+        return {
+            "generated_at": now(),
+            "agents": output,
+            "events": [dict(row) for row in reversed(events)],
+        }
+    finally:
+        conn.close()
+
+
 def worker_loop(stop_event) -> None:
     """Long-running worker entry point; run under an external service supervisor."""
     init_runtime()
