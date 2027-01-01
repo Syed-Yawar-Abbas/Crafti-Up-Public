@@ -38,6 +38,10 @@ def dashboard():
 def console():
     return FileResponse(APP_DIR / "dashboard.html")
 
+@app.get("/workplace", include_in_schema=False)
+def workplace():
+    return FileResponse(APP_DIR / "workplace.html")
+
 @app.get("/site.css", include_in_schema=False)
 def site_css():
     return FileResponse(APP_DIR / "site.css", media_type="text/css")
