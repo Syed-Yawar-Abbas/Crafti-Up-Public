@@ -114,7 +114,7 @@ class CompanyMeetingDecisionRequest(BaseModel):
     outcome: str = Field(pattern="^(APPROVED|REJECTED|DEFERRED)$")
 
 class CompanyTaskReviewRequest(BaseModel):
-    reviewer_agent_id: int = Field(gt=0)
+    reviewer_agent_id: int | None = Field(default=None, gt=0)
 
 @app.post("/api/company/objectives", dependencies=[Depends(require_company_operator)])
 def submit_company_objective(payload: CompanyObjectiveRequest):
