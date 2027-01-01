@@ -29,6 +29,21 @@ class CompanyRuntimeTests(unittest.TestCase):
         self.assertEqual(project["tasks"][0]["department"], "Executive Management")
         self.assertEqual(project["events"][0]["event_type"], "OBJECTIVE_ACCEPTED")
 
+    def test_delegation_must_follow_direct_reporting_tier(self):
+        self.assertEqual(company_runtime._delegation_tier("Executive"), "Director")
+        self.assertEqual(company_runtime._delegation_tier("Director"), "Lead")
+        self.assertEqual(company_runtime._delegation_tier("Lead"), "Mid")
+        self.assertIsNone(company_runtime._delegation_tier("Mid"))
+        self.assertEqual(
+            company_runtime._delegation_tier("Director", "team lead"), "Lead"
+        )
+        self.assertIsNone(
+            company_runtime._delegation_tier("Director", "specialist")
+        )
+        self.assertIsNone(
+            company_runtime._delegation_tier("Director", "unregistered role")
+        )
+
     def test_empty_objective_is_rejected(self):
         with self.assertRaises(ValueError):
             company_runtime.create_objective("   ")
