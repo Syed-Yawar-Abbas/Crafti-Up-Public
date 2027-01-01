@@ -303,7 +303,7 @@ def process_one() -> bool:
             exhausted = conn.execute(
                 """SELECT id,assigned_agent_id FROM company_tasks
                    WHERE attempts>=? AND (
-                       status='QUEUED' OR (status='RUNNING' AND lease_until < ?)
+                       status IN ('QUEUED','REWORK') OR (status='RUNNING' AND lease_until < ?)
                    )""",
                 (MAX_ATTEMPTS, stamp),
             ).fetchall()
