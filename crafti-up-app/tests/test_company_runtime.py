@@ -248,6 +248,23 @@ class CompanyRuntimeTests(unittest.TestCase):
         self.assertEqual(queue[0]["reviewer_id"],manager_id)
         self.assertIn("deliverable",queue[0]["work_product"])
 
+    def test_worker_submits_done_deliverable_for_review_instead_of_marking_it_done(self):
+        created=company_runtime.create_objective("Prepare a customer onboarding plan")
+        response='{"assessment":"Plan prepared","deliverable":"A clear onboarding plan with steps, owners, and risks.","status":"DONE","delegation":[]}'
+        with patch.object(company_runtime,"_call_gemini",return_value=response):
+            self.assertTrue(company_runtime.process_one())
+        project=company_runtime.get_project(created["project_id"])
+        self.assertEqual(project["tasks"][0]["status"],"REVIEW_PENDING")
+        self.assertEqual(project["events"][-1]["event_type"],"SUBMITTED_FOR_REVIEW")
+
+    def test_worker_can_process_returned_rework_task(self):
+        task_id,employee_id,manager_id=self._create_reviewable_task(status="REWORK")
+        response='{"assessment":"Corrections completed","deliverable":"Updated plan with measurable milestones, owners, and risks.","status":"DONE","delegation":[]}'
+        with patch.object(company_runtime,"_call_gemini",return_value=response):
+            self.assertTrue(company_runtime.process_one())
+        result=company_runtime.get_task_review(task_id)
+        self.assertEqual(result["task"]["status"],"REVIEW_PENDING")
+
     def test_empty_objective_is_rejected(self):
         with self.assertRaises(ValueError):
             company_runtime.create_objective("   ")
