@@ -214,7 +214,7 @@ def _refresh_parent_and_project(conn: sqlite3.Connection, task_id: str) -> None:
     parent_id = current["parent_task_id"]
     while parent_id:
         parent = conn.execute(
-            "SELECT id,status,project_id FROM company_tasks WHERE id=?", (parent_id,)
+            "SELECT id,status,project_id,parent_task_id FROM company_tasks WHERE id=?", (parent_id,)
         ).fetchone()
         if not parent or parent["status"] != "WAITING_CHILDREN":
             break
