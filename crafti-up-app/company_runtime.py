@@ -88,7 +88,8 @@ def init_runtime() -> None:
                 agent_id INTEGER NOT NULL REFERENCES org_agents(id),
                 message_type TEXT NOT NULL DEFAULT 'STATEMENT',
                 content TEXT NOT NULL,
-                created_at TEXT NOT NULL
+                created_at TEXT NOT NULL,
+                UNIQUE(meeting_id,agent_id,message_type)
             );
             CREATE TABLE IF NOT EXISTS company_meeting_decisions (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -491,6 +492,17 @@ def create_meeting(title: str, objective: str, participant_ids: list[int] | None
             invalid = [value for value in selected if value not in eligible]
             if invalid:
                 raise ValueError("Every attendee must be an active Director reporting directly to the Executive chair.")
+            attendee_ids = [int(ceo["id"]), *selected]
+            placeholders = ",".join("?" for _ in attendee_ids)
+            already_booked = conn.execute(
+                f"""SELECT m.title FROM company_meetings m
+                    JOIN company_meeting_participants p ON p.meeting_id=m.id
+                    WHERE m.status='IN_PROGRESS' AND p.agent_id IN ({placeholders})
+                    LIMIT 1""",
+                attendee_ids,
+            ).fetchone()
+            if already_booked:
+                raise ValueError("One or more selected employees are already attending an active meeting.")
             conn.execute(
                 "INSERT INTO company_meetings(id,title,objective,status,created_at) VALUES(?,?,?,'IN_PROGRESS',?)",
                 (meeting_id, title, objective, stamp),
