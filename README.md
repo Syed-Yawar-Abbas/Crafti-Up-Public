@@ -97,3 +97,13 @@ CRAFTI_DB_PATH=/data/crafti_up_db.json
 - **Simulated finance & governance modes:** `/api/payment/process` runs in simulated/mock mode, Treasury runs in `DRY_RUN`, and deterministic Boardroom reviews are not independent production or financial authorizations.
 - **Authentication:** Write endpoints (agent capability edits, active work dispatch/review, assistant teaching, simulated payments) do not yet enforce user authentication. Add authorization before exposing this service to untrusted users.
 - **Legacy artifacts:** The earlier Python/FastAPI source files (`crafti-up-app/app_and_demo.py`, `firm_db.py`, `requirements.txt`) and separate Firebase Genkit `functions/` service referenced by older docs are no longer present in this repository. Only blueprint/static reference assets remain under `crafti-up-app/`.
+
+
+## Supervised autonomous task worker
+
+- Queued work is claimed only when `DEEPSEEK_API_KEY` is configured and the endpoint is valid. Without it, tasks remain queued and the status API reports the blocker.
+- Each claimed task runs through the remote DeepSeek Harness as the selected employee, then stores the response, model, session ID, and tool results as `review_required`. Generated text is not treated as approved or completed work.
+- Provider failures use bounded exponential backoff (three attempts maximum); expired leases are recovered on a later poll. The worker no longer fabricates task completion or generates random replacement objectives.
+- Polling is controlled by `CRAFTI_WORKER_INTERVAL_MS` (default 15000 ms, bounded between 5000 and 300000 ms).
+- The worker uses the JSON file store and is designed for one active server instance. Multiple replicas require a transactional shared queue and lease mechanism.
+- Harness tools are currently internal application tools. The MCP directory remains metadata; remote MCP execution, customer calls, email sending, social publishing, external file editing, and deployment still require real provider adapters and scoped permissions.

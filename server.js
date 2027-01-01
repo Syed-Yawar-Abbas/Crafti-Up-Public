@@ -34,6 +34,7 @@ import * as payments from "./lib/payments.js";
 import * as elevenlabs from "./lib/elevenlabs.js";
 import * as tts from "./lib/tts.js";
 import * as deepseekHarness from "./lib/deepseek-harness.js";
+import { startAutonomousWorker, getAutonomousWorkerStatus } from "./lib/autonomous-worker.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const localEnvPath = path.join(__dirname, ".env");
@@ -885,81 +886,29 @@ app.post("/api/agency/memory", (req, res) => {
 });
 
 app.get("/api/autonomous/status", (_req, res) => {
-  res.json({
-    autoPilot: store.autoPilot,
-    queue: store.autonomousQueue,
-    activityLog: store.autonomousActivityLog.slice(0, 30)
-  });
+  res.json({ autoPilot: store.autoPilot, worker: getAutonomousWorkerStatus(), queue: store.autonomousQueue, activityLog: store.autonomousActivityLog.slice(0, 30) });
 });
 
 app.post("/api/autonomous/toggle", (req, res) => {
-  store.autoPilot = Boolean(req.body?.autoPilot);
+  if (typeof req.body?.autoPilot !== "boolean") return res.status(400).json({ error: "autoPilot must be a boolean." });
+  store.autoPilot = req.body.autoPilot;
   persistStore();
-  res.json({ autoPilot: store.autoPilot });
+  res.json({ autoPilot: store.autoPilot, worker: getAutonomousWorkerStatus() });
 });
 
 app.post("/api/autonomous/queue", (req, res) => {
   const objective = String(req.body?.objective || "").trim();
-  const assigned = String(req.body?.assigned || "CEO Elena").trim();
-  if (!objective) {
-    return res.status(400).json({ error: "Objective is required." });
-  }
-  const task = {
-    id: Date.now(),
-    objective,
-    status: "queued",
-    assigned,
-    created_at: new Date().toISOString()
-  };
+  const assigned = String(req.body?.assigned || "CEO Elena").trim().slice(0, 120);
+  if (!objective || objective.length > 4000) return res.status(400).json({ error: "Objective must contain 1–4000 characters." });
+  const nextId = Math.max(0, ...(store.autonomousQueue || []).map((item) => Number(item.id) || 0)) + 1;
+  const task = { id: nextId, objective, status: "queued", assigned, attempts: 0, available_at: Date.now(), created_at: new Date().toISOString() };
   store.autonomousQueue.push(task);
   persistStore();
-  res.json({ success: true, task });
+  res.status(201).json({ success: true, task, worker: getAutonomousWorkerStatus() });
 });
 
-// 24/7 Autonomous Background Worker Loop
-setInterval(async () => {
-  if (!store.autoPilot || !store.autonomousQueue || store.autonomousQueue.length === 0) return;
-  const task = store.autonomousQueue.find(t => t.status === "queued");
-  if (!task) return;
-
-  task.status = "in_progress";
-  persistStore();
-
-  const agentsList = ["CEO Elena", "Tech Lead James", "Designer Jessica", "Security Sarah", "QA David", "Marketing Daniel"];
-  const agent = task.assigned || agentsList[Math.floor(Math.random() * agentsList.length)];
-
-  const logItem = {
-    id: Date.now(),
-    task_id: task.id,
-    objective: task.objective,
-    agent,
-    thought: `Analyzing background objective using MCP toolchain & domain neural mind.`,
-    action: `Executed automated verification and synthesized deliverable.`,
-    completed_at: new Date().toISOString()
-  };
-
-  task.status = "completed";
-  store.autonomousActivityLog.unshift(logItem);
-  if (store.autonomousActivityLog.length > 50) store.autonomousActivityLog.pop();
-
-  if (store.autonomousQueue.filter(t => t.status === "queued").length === 0) {
-    const defaultObjectives = [
-      "Scan codebase for performance bottlenecks and optimize memory footprints.",
-      "Analyze market trends and draft automated feature specifications.",
-      "Run continuous security regression tests across MCP toolchains."
-    ];
-    const newObj = defaultObjectives[Math.floor(Math.random() * defaultObjectives.length)];
-    store.autonomousQueue.push({
-      id: Date.now() + 1,
-      objective: newObj,
-      status: "queued",
-      assigned: agentsList[Math.floor(Math.random() * agentsList.length)],
-      created_at: new Date().toISOString()
-    });
-  }
-
-  persistStore();
-}, 45000);
+// Supervised worker: model-backed execution only; no fabricated completions.
+startAutonomousWorker();
 
 // --- Error handler ---
 app.use((err, _req, res, _next) => {
