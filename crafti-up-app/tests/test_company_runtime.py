@@ -129,6 +129,26 @@ class CompanyRuntimeTests(unittest.TestCase):
         finally:
             conn.close()
 
+    def test_expired_lease_at_retry_limit_is_blocked(self):
+        created = company_runtime.create_objective("Prepare an operations report")
+        conn = company_runtime.connect()
+        try:
+            conn.execute(
+                """UPDATE company_tasks
+                   SET status='RUNNING',attempts=?,lease_until=0 WHERE id=?""",
+                (company_runtime.MAX_ATTEMPTS, created["task_id"]),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        self.assertFalse(company_runtime.process_one())
+        project = company_runtime.get_project(created["project_id"])
+        task = project["tasks"][0]
+        self.assertEqual(task["status"], "BLOCKED")
+        self.assertIn("maximum attempts", task["error"].lower())
+        self.assertEqual(project["project"]["status"], "NEEDS_MANAGER")
+
     def test_empty_objective_is_rejected(self):
         with self.assertRaises(ValueError):
             company_runtime.create_objective("   ")
