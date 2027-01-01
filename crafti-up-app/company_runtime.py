@@ -102,7 +102,8 @@ def init_runtime() -> None:
             CREATE TABLE IF NOT EXISTS company_task_reviews (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 task_id TEXT NOT NULL REFERENCES company_tasks(id) ON DELETE CASCADE,
-                reviewer_agent_id INTEGER NOT NULL REFERENCES org_agents(id),
+                reviewer_agent_id INTEGER REFERENCES org_agents(id),
+                reviewer_label TEXT NOT NULL DEFAULT 'Manager',
                 verdict TEXT NOT NULL CHECK (verdict IN ('APPROVED','RETURNED')),
                 feedback TEXT NOT NULL,
                 created_at TEXT NOT NULL
@@ -489,7 +490,7 @@ def get_review_queue() -> list[dict[str, Any]]:
                       m.name AS reviewer_name,m.role AS reviewer_role,m.tier AS reviewer_tier
                FROM company_tasks t
                JOIN org_agents a ON a.id=t.assigned_agent_id
-               JOIN org_agents m ON m.id=a.reports_to
+               LEFT JOIN org_agents m ON m.id=a.reports_to
                WHERE t.status='REVIEW_PENDING'
                ORDER BY t.updated_at,t.created_at"""
         ).fetchall()
@@ -506,7 +507,7 @@ def get_review_queue() -> list[dict[str, Any]]:
         conn.close()
 
 
-def review_task(task_id: str, reviewer_agent_id: int) -> dict[str, Any]:
+def review_task(task_id: str, reviewer_agent_id: int | None) -> dict[str, Any]:
     """Independent manager review. Only the direct manager can approve or return work."""
     init_runtime()
     with firm_db.write_lock:
@@ -526,12 +527,19 @@ def review_task(task_id: str, reviewer_agent_id: int) -> dict[str, Any]:
                 raise KeyError(task_id)
             if task["status"]!="REVIEW_PENDING":
                 raise ValueError("This task is not awaiting review.")
-            if task["manager_id"] is None or int(task["manager_id"])!=int(reviewer_agent_id):
-                raise ValueError("Only the employee's direct manager may review this work.")
-            if task["employee_id"]==reviewer_agent_id:
-                raise ValueError("Employees cannot review their own work.")
+            if task["manager_id"] is None:
+                if task["employee_tier"]!="Executive" or reviewer_agent_id is not None:
+                    raise ValueError("This employee has no eligible direct manager reviewer.")
+                reviewer_label="Company Owner / Operator"
+                manager={"name":reviewer_label,"role":"Human owner approval","tier":"Owner"}
+            else:
+                if reviewer_agent_id is None or int(task["manager_id"])!=int(reviewer_agent_id):
+                    raise ValueError("Only the employee's direct manager may review this work.")
+                if task["employee_id"]==reviewer_agent_id:
+                    raise ValueError("Employees cannot review their own work.")
+                reviewer_label="Direct manager"
+                manager=_agent_context(conn,reviewer_agent_id)
             work_product=_parse_json(task["result_json"] or "{}")
-            manager=_agent_context(conn,reviewer_agent_id)
             employee=dict(task)
             review_count=conn.execute(
                 "SELECT COUNT(*) FROM company_task_reviews WHERE task_id=?",(task_id,)
@@ -569,8 +577,10 @@ def review_task(task_id: str, reviewer_agent_id: int) -> dict[str, Any]:
             if not current or current["status"]!="REVIEW_PENDING":
                 raise ValueError("This task changed while review was in progress.")
             conn.execute(
-                """INSERT INTO company_task_reviews(task_id,reviewer_agent_id,verdict,feedback,created_at)
-                   VALUES(?,?,?,?,?)""",(task_id,reviewer_agent_id,verdict,feedback,now())
+                """INSERT INTO company_task_reviews
+                   (task_id,reviewer_agent_id,reviewer_label,verdict,feedback,created_at)
+                   VALUES(?,?,?,?,?,?)""",
+                (task_id,reviewer_agent_id,reviewer_label,verdict,feedback,now())
             )
             next_status="DONE" if verdict=="APPROVED" else "REWORK"
             conn.execute(
@@ -604,8 +614,9 @@ def get_task_review(task_id: str) -> dict[str, Any]:
             raise KeyError(task_id)
         reviews=conn.execute(
             """SELECT r.id,r.verdict,r.feedback,r.created_at,
-                      a.id AS reviewer_agent_id,a.name AS reviewer_name,a.role AS reviewer_role
-               FROM company_task_reviews r JOIN org_agents a ON a.id=r.reviewer_agent_id
+                      a.id AS reviewer_agent_id,COALESCE(a.name,r.reviewer_label) AS reviewer_name,
+                      COALESCE(a.role,r.reviewer_label) AS reviewer_role
+               FROM company_task_reviews r LEFT JOIN org_agents a ON a.id=r.reviewer_agent_id
                WHERE r.task_id=? ORDER BY r.id""",(task_id,)
         ).fetchall()
         return {"task":dict(task),"reviews":[dict(row) for row in reviews]}
