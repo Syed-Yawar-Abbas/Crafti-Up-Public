@@ -116,6 +116,11 @@ def read_company_project(project_id: str):
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Project not found.") from exc
 
+@app.get("/api/company/workplace", dependencies=[Depends(require_company_operator)])
+def read_company_workplace():
+    """Read-only live state for the 3D workplace; no activity is simulated here."""
+    return company_runtime.get_workplace_state()
+
 @app.on_event("startup")
 def start_company_runtime():
     global _company_worker_thread
