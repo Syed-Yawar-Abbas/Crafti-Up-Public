@@ -201,6 +201,56 @@ def _delegation_tier(manager_tier: str, required_role: str = "") -> str | None:
     return next_tier.get(manager_tier)
 
 
+def _refresh_parent_and_project(conn: sqlite3.Connection, task_id: str) -> None:
+    """Propagate terminal child outcomes to waiting parents and project status."""
+    terminal = {"DONE", "BLOCKED", "NEEDS_MANAGER"}
+    current = conn.execute(
+        "SELECT id,parent_task_id,project_id FROM company_tasks WHERE id=?",
+        (task_id,),
+    ).fetchone()
+    if not current:
+        return
+
+    parent_id = current["parent_task_id"]
+    while parent_id:
+        parent = conn.execute(
+            "SELECT id,status,project_id FROM company_tasks WHERE id=?", (parent_id,)
+        ).fetchone()
+        if not parent or parent["status"] != "WAITING_CHILDREN":
+            break
+        children = conn.execute(
+            "SELECT status FROM company_tasks WHERE parent_task_id=?", (parent_id,)
+        ).fetchall()
+        statuses = [row["status"] for row in children]
+        if not statuses or any(status not in terminal for status in statuses):
+            break
+        parent_status = "DONE" if all(status == "DONE" for status in statuses) else "NEEDS_MANAGER"
+        conn.execute(
+            "UPDATE company_tasks SET status=?,updated_at=? WHERE id=?",
+            (parent_status, now(), parent_id),
+        )
+        _event(conn, parent_id, "CHILDREN_REVIEWED", None,
+               {"child_statuses": statuses, "parent_status": parent_status})
+        parent_id = parent["parent_task_id"]
+
+    project_id = current["project_id"]
+    rows = conn.execute(
+        "SELECT status FROM company_tasks WHERE project_id=?", (project_id,)
+    ).fetchall()
+    statuses = [row["status"] for row in rows]
+    if statuses and all(status in terminal for status in statuses):
+        project_status = "DONE" if all(status == "DONE" for status in statuses) else "NEEDS_MANAGER"
+        conn.execute(
+            "UPDATE company_projects SET status=?,updated_at=? WHERE id=?",
+            (project_status, now(), project_id),
+        )
+    else:
+        conn.execute(
+            "UPDATE company_projects SET status='IN_PROGRESS',updated_at=? WHERE id=?",
+            (now(), project_id),
+        )
+
+
 def process_one() -> bool:
     """Claim and process one task. Safe for multiple worker processes via lease."""
     init_runtime()
@@ -305,6 +355,13 @@ def process_one() -> bool:
                 )
                 _event(conn, task["id"], "MODEL_RESULT", agent["id"],
                        {"status": final_status, "children": created_children})
+                if not created_children:
+                    _refresh_parent_and_project(conn, task["id"])
+                else:
+                    conn.execute(
+                        "UPDATE company_projects SET status='IN_PROGRESS',updated_at=? WHERE id=?",
+                        (now(), task["project_id"]),
+                    )
                 conn.commit()
             finally:
                 conn.close()
@@ -327,6 +384,8 @@ def process_one() -> bool:
                     {"attempt": attempt_number, "max_attempts": MAX_ATTEMPTS,
                      "error": str(exc)[:1000]},
                 )
+                if not retry:
+                    _refresh_parent_and_project(conn, task["id"])
                 conn.commit()
             finally:
                 conn.close()
