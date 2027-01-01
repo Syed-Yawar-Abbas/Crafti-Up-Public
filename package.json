@@ -9,9 +9,9 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check lib/store.js && node --check lib/assistant.js && node --check lib/boardroom.js && node --check lib/payments.js && node --check lib/ultron.js && node --check lib/routing.js && node --check lib/mcps.js && node --check lib/review-loop.js && node --check lib/elevenlabs.js && node --check lib/tts.js && node --check lib/deepseek-harness.js",
+    "build": "node --check server.js && node --check lib/store.js && node --check lib/assistant.js && node --check lib/boardroom.js && node --check lib/payments.js && node --check lib/ultron.js && node --check lib/routing.js && node --check lib/mcps.js && node --check lib/review-loop.js && node --check lib/elevenlabs.js && node --check lib/tts.js && node --check lib/deepseek-harness.js && node --check lib/autonomous-worker.js",
     "test": "node --test lib/*.test.js",
-    "lint": "node --check server.js && node --check lib/store.js && node --check lib/assistant.js && node --check lib/boardroom.js && node --check lib/payments.js && node --check lib/ultron.js && node --check lib/routing.js && node --check lib/mcps.js && node --check lib/review-loop.js && node --check lib/elevenlabs.js && node --check lib/tts.js && node --check lib/deepseek-harness.js"
+    "lint": "node --check server.js && node --check lib/store.js && node --check lib/assistant.js && node --check lib/boardroom.js && node --check lib/payments.js && node --check lib/ultron.js && node --check lib/routing.js && node --check lib/mcps.js && node --check lib/review-loop.js && node --check lib/elevenlabs.js && node --check lib/tts.js && node --check lib/deepseek-harness.js && node --check lib/autonomous-worker.js"
   },
   "dependencies": {
     "@andresaya/edge-tts": "^1.9.2",
