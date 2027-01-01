@@ -259,11 +259,29 @@ def process_one() -> bool:
         conn = connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            exhausted = conn.execute(
+                """SELECT id,assigned_agent_id FROM company_tasks
+                   WHERE attempts>=? AND (
+                       status='QUEUED' OR (status='RUNNING' AND lease_until < ?)
+                   )""",
+                (MAX_ATTEMPTS, stamp),
+            ).fetchall()
+            for stale in exhausted:
+                conn.execute(
+                    """UPDATE company_tasks SET status='BLOCKED',
+                       error='Worker lease expired after maximum attempts',
+                       lease_until=NULL,updated_at=? WHERE id=?""",
+                    (now(), stale["id"]),
+                )
+                _event(conn, stale["id"], "TASK_BLOCKED", stale["assigned_agent_id"],
+                       {"reason": "maximum_attempts_exhausted"})
+                _refresh_parent_and_project(conn, stale["id"])
             row = conn.execute(
                 """SELECT * FROM company_tasks
-                   WHERE status='QUEUED' OR (status='RUNNING' AND lease_until < ?)
+                   WHERE (status='QUEUED' AND attempts<?)
+                      OR (status='RUNNING' AND lease_until < ? AND attempts<?)
                    ORDER BY priority DESC, created_at LIMIT 1""",
-                (stamp,),
+                (MAX_ATTEMPTS, stamp, MAX_ATTEMPTS),
             ).fetchone()
             if not row:
                 conn.commit()
