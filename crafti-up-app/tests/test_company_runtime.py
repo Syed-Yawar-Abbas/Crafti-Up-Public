@@ -265,6 +265,23 @@ class CompanyRuntimeTests(unittest.TestCase):
         result=company_runtime.get_task_review(task_id)
         self.assertEqual(result["task"]["status"],"REVIEW_PENDING")
 
+    def test_executive_deliverable_requires_human_owner_review(self):
+        created=company_runtime.create_objective("Prepare an executive strategy")
+        with company_runtime.connect() as conn:
+            conn.execute(
+                "UPDATE company_tasks SET status='REVIEW_PENDING',result_json=? WHERE id=?",
+                ('{"assessment":"Strategy prepared","deliverable":"A strategy with objectives, risks, and measurable milestones."}',created["task_id"])
+            )
+            conn.commit()
+        queue=company_runtime.get_review_queue()
+        self.assertEqual(queue[0]["reviewer_name"],"Company Owner / Operator")
+        self.assertIsNone(queue[0]["reviewer_id"])
+        with patch.object(company_runtime,"_call_gemini",
+                          return_value='{"verdict":"APPROVED","feedback":"The executive deliverable is complete for owner sign-off."}'):
+            result=company_runtime.review_task(created["task_id"],None)
+        self.assertEqual(result["task"]["status"],"DONE")
+        self.assertEqual(result["reviews"][0]["reviewer_name"],"Company Owner / Operator")
+
     def test_empty_objective_is_rejected(self):
         with self.assertRaises(ValueError):
             company_runtime.create_objective("   ")
