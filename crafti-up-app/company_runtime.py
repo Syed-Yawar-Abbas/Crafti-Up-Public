@@ -8,6 +8,7 @@ external action. Those require separately authorised tool adapters.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sqlite3
 import time
@@ -22,6 +23,8 @@ import firm_db
 MODEL = os.getenv("CRAFTI_COMPANY_MODEL", "gemini-2.5-flash")
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
 LEASE_SECONDS = 180
+MAX_ATTEMPTS = 3
+logger = logging.getLogger(__name__)
 
 
 def now() -> str:
@@ -178,6 +181,26 @@ def _parse_json(text: str) -> dict[str, Any]:
     return data
 
 
+def _delegation_tier(manager_tier: str, required_role: str = "") -> str | None:
+    """Return the only tier this manager may directly delegate to."""
+    next_tier = {"Executive": "Director", "Director": "Lead", "Lead": "Mid"}
+    role_map = {
+        "director": "Director",
+        "department director": "Director",
+        "lead": "Lead",
+        "team lead": "Lead",
+        "employee": "Mid",
+        "specialist": "Mid",
+        "mid": "Mid",
+    }
+    if required_role:
+        requested = role_map.get(required_role.strip().lower())
+        if not requested:
+            return None
+        return requested if requested == next_tier.get(manager_tier) else None
+    return next_tier.get(manager_tier)
+
+
 def process_one() -> bool:
     """Claim and process one task. Safe for multiple worker processes via lease."""
     init_runtime()
@@ -196,6 +219,7 @@ def process_one() -> bool:
                 conn.commit()
                 return False
             task = dict(row)
+            attempt_number = int(task.get("attempts") or 0) + 1
             conn.execute(
                 """UPDATE company_tasks SET status='RUNNING',lease_until=?,
                    attempts=attempts+1,updated_at=? WHERE id=?""",
@@ -247,12 +271,18 @@ def process_one() -> bool:
                     department = str(item.get("department", "")).strip()[:120]
                     if not title or not objective or not department:
                         continue
+                    target_tier = _delegation_tier(
+                        agent["tier"], str(item.get("required_role", ""))
+                    )
+                    if not target_tier:
+                        continue
                     assignee = conn.execute(
                         """SELECT a.id FROM org_agents a JOIN org_departments d
                            ON d.id=a.department_id
-                           WHERE lower(d.name)=lower(?) AND a.tier IN ('Director','Lead')
-                           ORDER BY CASE a.tier WHEN 'Director' THEN 0 ELSE 1 END,a.id LIMIT 1""",
-                        (department,),
+                           WHERE lower(d.name)=lower(?) AND a.reports_to=?
+                             AND a.tier=? AND lower(a.status) NOT IN ('paused','inactive','disabled')
+                           ORDER BY a.id LIMIT 1""",
+                        (department, agent["id"], target_tier),
                     ).fetchone()
                     if not assignee:
                         continue
@@ -283,12 +313,20 @@ def process_one() -> bool:
         with firm_db.write_lock:
             conn = connect()
             try:
+                retry = attempt_number < MAX_ATTEMPTS
+                next_status = "QUEUED" if retry else "BLOCKED"
                 conn.execute(
-                    """UPDATE company_tasks SET status='BLOCKED',error=?,lease_until=NULL,
+                    """UPDATE company_tasks SET status=?,error=?,lease_until=NULL,
                        updated_at=? WHERE id=?""",
-                    (str(exc)[:2000], now(), task["id"]),
+                    (next_status, str(exc)[:2000], now(), task["id"]),
                 )
-                _event(conn, task["id"], "TASK_BLOCKED", agent["id"], {"error": str(exc)[:1000]})
+                _event(
+                    conn, task["id"],
+                    "TASK_RETRY_SCHEDULED" if retry else "TASK_BLOCKED",
+                    agent.get("id") if agent else None,
+                    {"attempt": attempt_number, "max_attempts": MAX_ATTEMPTS,
+                     "error": str(exc)[:1000]},
+                )
                 conn.commit()
             finally:
                 conn.close()
@@ -319,9 +357,16 @@ def get_project(project_id: str) -> dict[str, Any]:
 
 
 def worker_loop(stop_event) -> None:
-    """Long-running worker entry point; run as a dedicated service in production."""
+    """Long-running worker entry point; run under an external service supervisor."""
     init_runtime()
     while not stop_event.is_set():
-        worked = process_one()
+        try:
+            worked = process_one()
+        except Exception:
+            # A malformed row or transient database error must not kill the worker.
+            # The task lease, if claimed, allows another worker to recover it.
+            logger.exception("Unexpected company worker error")
+            stop_event.wait(2.0)
+            continue
         if not worked:
             stop_event.wait(2.0)
